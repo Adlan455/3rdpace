@@ -43,13 +43,15 @@ export async function eventView(user, profile, id) {
   // ----- RSVP -----
   function drawRsvp() {
     const err = el("div", { class: "error", role: "alert" });
-    const btn = el("button", { type: "button", class: amGoing() ? "secondary wide" : "terra wide" }, amGoing() ? "You're going \u00B7 Cancel" : "I'm going");
+    const full = ev.slots === 0 && !amGoing();
+    const btn = el("button", { type: "button", class: amGoing() ? "secondary wide" : "terra wide", disabled: full }, full ? "Event full" : amGoing() ? "You're going \u00B7 Cancel" : "I'm going");
     btn.addEventListener("click", async () => {
       err.textContent = "";
       btn.disabled = true;
       try {
         if (amGoing()) await leave(id, user.id); else await join(id, user.id);
-        going = await listGoing(id);
+        // Re-read both: the database updates slots_left, and others may have joined meanwhile.
+        [going, ev] = await Promise.all([listGoing(id), getEvent(id)]);
         drawAll();
       } catch (ex) {
         err.textContent = "Could not update. " + (ex.message || "Try again.");
@@ -58,7 +60,7 @@ export async function eventView(user, profile, id) {
     });
     rsvpSlot.replaceChildren(
       el("h3", {}, amGoing() ? "See you there" : "Want to go?"),
-      el("p", { class: "meta" }, ev.slots == null ? "Open to everyone" : `${ev.slots} slot${ev.slots === 1 ? "" : "s"} left`),
+      el("p", { class: "meta" }, ev.slots == null ? "Open to everyone" : ev.slots === 0 ? "No slots left" : `${ev.slots} slot${ev.slots === 1 ? "" : "s"} left`),
       btn, err,
       el("p", { class: "hint" }, amGoing() ? "Say hi in the chat below." : "Going unlocks the event chat."));
   }

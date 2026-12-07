@@ -37,12 +37,16 @@ function toEvent(r) {
 }
 
 // Fill the optional fields so the demo data has the same shape as real rows.
+// Demo only: the real database owns slots_left. In demo mode, take off the places the demo user has booked.
+const demoTaken = (id) => (JSON.parse(localStorage.getItem("3rdpace_demo_attendance") || "{}")[id] || []).length;
+const withDemoSlots = (e) => (e.slots == null ? e : { ...e, slots: Math.max(0, e.slots - demoTaken(e.id)) });
+
 const normalise = (e) => ({ description: "", end: null, size: null, energy: null, purposes: [], culturePass: false, organiser: "", image: null, url: null, ...e });
 
 const byStart = (a, b) => (Date.parse(a.start) || 0) - (Date.parse(b.start) || 0);
 
 export async function listEvents() {
-  if (demoMode) return MOCK.map(normalise).sort(byStart);
+  if (demoMode) return MOCK.map(withDemoSlots).map(normalise).sort(byStart);
   const { data, error } = await sb.from("events").select("*").eq("status", "upcoming").order("start_at").limit(100);
   if (error) throw error;
   return data.map(toEvent).sort(byStart);
@@ -52,7 +56,7 @@ export async function getEvent(id) {
   if (demoMode) {
     const hit = MOCK.find((e) => e.id === id);
     if (!hit) throw new Error("Event not found.");
-    return normalise(hit);
+    return normalise(withDemoSlots(hit));
   }
   const { data, error } = await sb.from("events").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
