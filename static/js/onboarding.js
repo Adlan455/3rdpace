@@ -1,0 +1,155 @@
+import { el, show } from "./dom.js";
+import { getQuiz, AREAS } from "./services/quiz.js";
+import { saveMyProfile, toPoint } from "./services/profile.js";
+
+const MIN_INTERESTS = 3;
+const todayISO = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" });
+
+/**
+ * Onboarding: About you -> Interests -> one screen per quiz question.
+ * Each step saves its own fields, so a refresh resumes with answers kept.
+ * The last step sets onboarded_at, which the router uses to send the user to the feed.
+ */
+export async function onboardingView(user, profile, onDone) {
+  show(el("p", { class: "state" }, "Loading..."));
+  let quiz;
+  try {
+    quiz = await getQuiz();
+  } catch (ex) {
+    return show(el("p", { class: "state error" }, "Could not load the quiz. " + (ex.message || "")),
+      el("button", { onclick: () => onboardingView(user, profile, onDone) }, "Retry"));
+  }
+
+  const p = { ...(profile || {}) };
+  const answers = { ...(p.quiz || {}) };
+  const total = 2 + quiz.questions.length;
+  let step = 0;
+
+  async function save(patch, btn, err) {
+    err.textContent = "";
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = "Saving...";
+    try {
+      Object.assign(p, await saveMyProfile(user.id, patch));
+      return true;
+    } catch (ex) {
+      err.textContent = "Could not save. " + (ex.message || "Try again.");
+      return false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+
+  function frame(title, body, { onNext, nextLabel = "Next" }) {
+    const err = el("div", { class: "error", role: "alert" });
+    const next = el("button", { type: "submit" }, nextLabel);
+    const back = step > 0
+      ? el("button", { type: "button", class: "secondary", onclick: () => { step--; draw(); } }, "Back")
+      : null;
+    const form = el("form", { class: "onboard",
+      onsubmit: async (e) => { e.preventDefault(); if (await onNext(next, err)) { step++; draw(); } } },
+      el("p", { class: "meta" }, `Step ${step + 1} of ${total}`),
+      el("div", { class: "progress" }, el("span", { style: `width:${((step + 1) / total) * 100}%` })),
+      el("h2", {}, title), ...body, err, el("div", { class: "actions" }, back, next));
+    form.addEventListener("click", (e) => { if (e.target.closest(".chip")) err.textContent = ""; });
+    show(form);
+    form.querySelector("input, button.chip")?.focus();
+  }
+
+  function aboutStep() {
+    const f = (id, label, attrs = {}) => {
+      const input = el("input", { id, name: id, ...attrs });
+      input.value = p[id] ?? "";
+      return [el("label", { for: id }, label), input];
+    };
+    const [nameL, name] = f("name", "Name", { required: true, maxlength: 80, autocomplete: "name" });
+    const [schoolL, school] = f("school", "School", { required: true, maxlength: 80, list: "schools" });
+    const [courseL, course] = f("course", "Course", { required: true, maxlength: 80 });
+    const [dobL, dob] = f("dob", "Date of birth", { type: "date", required: true, min: "1920-01-01", max: todayISO() });
+    const area = el("select", { id: "area", required: true },
+      el("option", { value: "" }, "Choose one"),
+      ...AREAS.map((a, i) => el("option", { value: String(i), selected: p._area === i }, a.label)));
+    const schools = el("datalist", { id: "schools" }, ...["NUS", "NTU", "SMU", "SIT", "SUTD", "SUSS"].map((s) => el("option", { value: s })));
+
+    frame("About you", [nameL, name, schoolL, school, schools, courseL, course, dobL, dob,
+      el("p", { class: "hint" }, "Used for age-based rules like Culture Pass."),
+      el("label", { for: "area" }, "Campus or home area"), area,
+      el("p", { class: "hint" }, "Used to rank events near you.")], {
+      onNext: (btn, err) => {
+        if (dob.value > todayISO()) { err.textContent = "Date of birth can't be in the future."; return false; }
+        const a = AREAS[Number(area.value)];
+        p._area = Number(area.value);
+        return save({
+          name: name.value.trim(), school: school.value.trim(), course: course.value.trim(),
+          dob: dob.value, location: toPoint(a.lat, a.lng),
+        }, btn, err);
+      },
+    });
+  }
+
+  function interestsStep() {
+    const picked = new Set(p.interests || []);
+    const count = el("p", { class: "meta" });
+    const update = () => { count.textContent = `${picked.size} picked (at least ${MIN_INTERESTS})`; };
+    const chips = quiz.interests.map((it) => el("button", {
+      type: "button", class: "chip", "aria-pressed": String(picked.has(it.id)),
+      onclick: (e) => {
+        picked.has(it.id) ? picked.delete(it.id) : picked.add(it.id);
+        e.currentTarget.setAttribute("aria-pressed", String(picked.has(it.id)));
+        update();
+      },
+    }, it.label));
+    update();
+    frame("What are you into?", [count, el("div", { class: "chips" }, ...chips)], {
+      onNext: (btn, err) => {
+        if (picked.size < MIN_INTERESTS) { err.textContent = `Pick at least ${MIN_INTERESTS}.`; return false; }
+        return save({ interests: [...picked] }, btn, err);
+      },
+    });
+  }
+
+  function questionStep(q, isLast) {
+    const has = Object.prototype.hasOwnProperty.call(answers, q.id);
+    const picked = new Set(q.multi ? (answers[q.id] || []) : has ? [answers[q.id]] : []);
+    const refresh = () => chips.forEach((c, i) => c.setAttribute("aria-pressed", String(picked.has(q.options[i].value))));
+    const chips = q.options.map((o) => el("button", {
+      type: "button", class: "chip option",
+      onclick: () => {
+        if (q.multi) picked.has(o.value) ? picked.delete(o.value) : picked.add(o.value);
+        else { picked.clear(); picked.add(o.value); }
+        refresh();
+      },
+    }, o.label));
+    refresh();
+    frame(q.text, [el("div", { class: q.multi ? "chips" : "chips stack", role: q.multi ? "group" : "radiogroup" }, ...chips)], {
+      nextLabel: isLast ? "Finish" : "Next",
+      onNext: async (btn, err) => {
+        if (!picked.size) { err.textContent = q.multi ? "Pick at least one." : "Pick one."; return false; }
+        const value = q.multi ? [...picked] : [...picked][0];
+        answers[q.id] = value;
+        const patch = { [q.field]: value, quiz: { ...answers } };
+        if (isLast) patch.onboarded_at = new Date().toISOString();
+        const ok = await save(patch, btn, err);
+        if (ok && isLast) { onDone(p); return false; }
+        return ok;
+      },
+    });
+  }
+
+  function draw() {
+    if (step === 0) return aboutStep();
+    if (step === 1) return interestsStep();
+    const qi = step - 2;
+    questionStep(quiz.questions[qi], qi === quiz.questions.length - 1);
+  }
+
+  // Resume where the user left off.
+  if (p.name && p.dob) step = 1;
+  if (step === 1 && (p.interests || []).length >= MIN_INTERESTS) {
+    const firstUnanswered = quiz.questions.findIndex((q) => !Object.prototype.hasOwnProperty.call(answers, q.id));
+    step = 2 + (firstUnanswered === -1 ? quiz.questions.length - 1 : firstUnanswered);
+  }
+  draw();
+}

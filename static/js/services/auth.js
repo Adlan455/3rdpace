@@ -16,7 +16,7 @@ export async function sendCode(email) {
 export async function verifyCode(email, token) {
   if (demoMode) {
     if (token !== DEMO_CODE) throw new Error("Wrong code. In demo mode use " + DEMO_CODE + ".");
-    localStorage.setItem(DEMO_KEY, JSON.stringify({ email }));
+    localStorage.setItem(DEMO_KEY, JSON.stringify({ id: "demo-user", email }));
     return;
   }
   const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });

@@ -2,8 +2,10 @@ import { demoMode } from "./services/supabase.js";
 import { isEduEmail, sendCode, verifyCode, getUser, signOut } from "./services/auth.js";
 import { listEvents } from "./services/events.js";
 import { buildCalendar, dayKey, todayKey, monthOf } from "./calendar.js";
+import { el, show } from "./dom.js";
+import { getMyProfile } from "./services/profile.js";
+import { onboardingView } from "./onboarding.js";
 
-const app = document.getElementById("app");
 const nav = document.getElementById("nav");
 const banner = document.getElementById("banner");
 
@@ -11,19 +13,6 @@ if (demoMode) {
   banner.hidden = false;
   banner.textContent = "Demo mode: Supabase is not configured. Sample events, and the sign-in code is 123456.";
 }
-
-// Build DOM safely: all user/DB text goes through textContent, never innerHTML.
-function el(tag, props = {}, ...kids) {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k === "class") n.className = v;
-    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
-    else n.setAttribute(k, v);
-  }
-  for (const k of kids) n.append(k);
-  return n;
-}
-const show = (...nodes) => app.replaceChildren(...nodes);
 
 function fmtDate(iso) {
   if (!iso) return "Date TBC";
@@ -127,11 +116,21 @@ async function eventsView() {
 async function render() {
   const user = await getUser();
   nav.replaceChildren();
-  if (user) {
-    nav.append(el("button", { class: "link", onclick: async () => { await signOut(); location.hash = "#/"; await render(); } }, "Sign out"));
-    return eventsView();
+  if (!user) return signInView();
+
+  nav.append(el("button", { class: "link", onclick: async () => { await signOut(); location.hash = "#/"; await render(); } }, "Sign out"));
+  show(el("p", { class: "state" }, "Loading..."));
+  let profile;
+  try {
+    profile = await getMyProfile(user.id);
+  } catch (ex) {
+    return show(el("p", { class: "state error" }, "Could not load your profile. " + (ex.message || "")),
+      el("button", { onclick: render }, "Retry"));
   }
-  signInView();
+  if (!profile || !profile.onboarded_at) {
+    return onboardingView(user, profile, () => { location.hash = "#/events"; render(); });
+  }
+  return eventsView();
 }
 
 window.addEventListener("hashchange", render);
