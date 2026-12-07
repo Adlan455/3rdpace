@@ -15,11 +15,11 @@ function toEvent(r) {
   return {
     id: r.id,
     title: r.title,
-    start: r.start_time ?? r.starts_at ?? r.start ?? null,
-    end: r.end_time ?? r.ends_at ?? r.end ?? null,
+    start: r.starts_at,
+    end: r.ends_at,
     venue: r.venue ?? "",
     price: r.price ?? 0,
-    slots: r.slots ?? null,
+    slots: r.slots_left,
     tags: Array.isArray(r.tags) ? r.tags : [],
   };
 }
