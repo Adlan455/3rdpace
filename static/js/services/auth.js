@@ -28,7 +28,8 @@ export async function verifyCode(email, token) {
   if (isTestAccount(email)) {
     const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: token });
     if (error) throw new Error(token === TEST_CODE
-      ? "The test account isn't set up in Supabase yet. Create the user in Auth > Users with password " + TEST_CODE + "."
+      ? "Test account sign-in failed (" + error.message + "). In Supabase go to Authentication > Users, create " + email.trim().toLowerCase()
+        + " with password " + TEST_CODE + " and tick Auto Confirm User."
       : "Wrong code. For the test account use " + TEST_CODE + ".");
     return;
   }
