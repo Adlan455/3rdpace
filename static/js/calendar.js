@@ -19,9 +19,9 @@ export function shiftMonth(month, delta) {
 
 /**
  * Returns a DOM node for one month.
- * { month: "YYYY-MM", selected: key|null, eventDays: Set<key>, onSelect(key), onMonth(month) }
+ * { month: "YYYY-MM", selected: key|null, eventCounts: Map<key, number>, onSelect(key), onMonth(month) }
  */
-export function buildCalendar({ month, selected, eventDays, onSelect, onMonth }) {
+export function buildCalendar({ month, selected, eventCounts, onSelect, onMonth }) {
   const [y, m] = month.split("-").map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
   const offset = (first.getUTCDay() + 6) % 7; // Monday first
@@ -50,19 +50,29 @@ export function buildCalendar({ month, selected, eventDays, onSelect, onMonth })
   for (let i = 0; i < offset; i++) grid.append(mk("span"));
   for (let d = 1; d <= days; d++) {
     const key = y + "-" + pad(m) + "-" + pad(d);
+    const count = eventCounts.get(key) || 0;
     const cls = ["cal-day"];
-    if (eventDays.has(key)) cls.push("has-events");
+    if (count) cls.push("has-events");
     if (key === today) cls.push("today");
     if (key === selected) cls.push("selected");
-    const b = mk("button", cls.join(" "), String(d));
+    const b = mk("button", cls.join(" "));
     b.type = "button";
+    b.append(mk("span", "cal-num", String(d)));
+    if (count) b.append(mk("span", "cal-count", String(count)));
     b.setAttribute("aria-pressed", String(key === selected));
-    b.setAttribute("aria-label", key + (eventDays.has(key) ? ", has events" : ""));
+    b.setAttribute("aria-label", key + (count ? `, ${count} event${count > 1 ? "s" : ""}` : ", no events"));
     b.addEventListener("click", () => onSelect(key));
     grid.append(b);
   }
 
+  const legend = mk("div", "cal-legend");
+  const item = (cls, text) => { const s = mk("span"); s.append(mk("i", cls), text); return s; };
+  legend.append(item("lg-events", "Has events"), item("lg-today", "Today"), item("lg-selected", "Selected"));
+
+  const monthTotal = [...eventCounts].filter(([k]) => k.startsWith(month)).reduce((n, [, c]) => n + c, 0);
+  const sub = mk("p", "cal-sub", monthTotal ? `${monthTotal} event${monthTotal > 1 ? "s" : ""} this month` : "No events this month");
+
   const box = mk("div", "calendar");
-  box.append(head, grid);
+  box.append(head, sub, grid, legend);
   return box;
 }

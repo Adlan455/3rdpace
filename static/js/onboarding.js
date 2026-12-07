@@ -3,6 +3,18 @@ import { getQuiz, AREAS } from "./services/quiz.js";
 import { saveMyProfile, toPoint } from "./services/profile.js";
 
 const MIN_INTERESTS = 3;
+
+// Side panel copy: why each step is asked.
+const WHY = {
+  about: "Your name, school and course appear on your profile. Date of birth is for age-based rules like Culture Pass. Your area helps us rank events near you.",
+  interests: "We match these against each event's tags. Pick a few you'd actually turn up for.",
+  pref_size: "Some people love a crowd, others prefer a small table. We use this to suggest events that feel comfortable.",
+  pref_energy: "A quiet pottery class and a gig are both fun, just differently. This tunes the vibe of your feed.",
+  goals: "Tell us what you want out of going, and we'll explain why each event fits.",
+  explore: "Pick 'Surprise me' to see events outside your usual interests.",
+  free_slots: "We push events that fit your week higher up the feed.",
+  max_price: "Events above your budget are hidden. Free events always show.",
+};
 const todayISO = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" });
 
 /**
@@ -24,6 +36,29 @@ export async function onboardingView(user, profile, onDone) {
   const answers = { ...(p.quiz || {}) };
   const total = 2 + quiz.questions.length;
   let step = 0;
+  let live = {};          // unsaved picks on the current step, shown in the side panel
+  let why = "";
+  const side = el("aside", { class: "panel" });
+
+  const labelOf = (q, v) => (q.options.find((o) => o.value === v) || {}).label ?? String(v);
+  function refreshSide() {
+    const interests = live.interests ?? p.interests ?? [];
+    const rows = [["Interests", interests.length
+      ? interests.map((id) => (quiz.interests.find((i) => i.id === id) || { label: id }).label).join(", ") : null, step === 1]];
+    quiz.questions.forEach((q, i) => {
+      const v = Object.prototype.hasOwnProperty.call(live, q.id) ? live[q.id] : answers[q.id];
+      const shown = v === undefined || (Array.isArray(v) && !v.length) ? null
+        : Array.isArray(v) ? v.map((x) => labelOf(q, x)).join(", ") : labelOf(q, v);
+      rows.push([q.short || q.field, shown, step === i + 2]);
+    });
+    side.replaceChildren(
+      el("h3", {}, "Why we ask"), el("p", { class: "why" }, why),
+      el("h3", {}, "Your answers so far"),
+      el("dl", { class: "summary" }, ...rows.flatMap(([k, v, cur]) => [
+        el("dt", { class: cur ? "current" : null }, k),
+        el("dd", { class: v ? null : "empty" }, v || "Not answered yet")])),
+      el("p", { class: "hint" }, "Takes about a minute."));
+  }
 
   async function save(patch, btn, err) {
     err.textContent = "";
@@ -42,7 +77,10 @@ export async function onboardingView(user, profile, onDone) {
     }
   }
 
-  function frame(title, body, { onNext, nextLabel = "Next" }) {
+  function frame(title, body, { onNext, nextLabel = "Next", whyText = "" }) {
+    live = {};
+    why = whyText;
+    refreshSide();
     const err = el("div", { class: "error", role: "alert" });
     const next = el("button", { type: "submit" }, nextLabel);
     const back = step > 0
@@ -54,7 +92,7 @@ export async function onboardingView(user, profile, onDone) {
       el("div", { class: "progress" }, el("span", { style: `width:${((step + 1) / total) * 100}%` })),
       el("h2", {}, title), ...body, err, el("div", { class: "actions" }, back, next));
     form.addEventListener("click", (e) => { if (e.target.closest(".chip")) err.textContent = ""; });
-    show(form);
+    show(el("div", { class: "split" }, form, side));
     form.querySelector("input, button.chip")?.focus();
   }
 
@@ -77,6 +115,7 @@ export async function onboardingView(user, profile, onDone) {
       el("p", { class: "hint" }, "Used for age-based rules like Culture Pass."),
       el("label", { for: "area" }, "Campus or home area"), area,
       el("p", { class: "hint" }, "Used to rank events near you.")], {
+      whyText: WHY.about,
       onNext: (btn, err) => {
         if (dob.value > todayISO()) { err.textContent = "Date of birth can't be in the future."; return false; }
         const a = AREAS[Number(area.value)];
@@ -99,10 +138,13 @@ export async function onboardingView(user, profile, onDone) {
         picked.has(it.id) ? picked.delete(it.id) : picked.add(it.id);
         e.currentTarget.setAttribute("aria-pressed", String(picked.has(it.id)));
         update();
+        live.interests = [...picked];
+        refreshSide();
       },
     }, it.label));
     update();
     frame("What are you into?", [count, el("div", { class: "chips" }, ...chips)], {
+      whyText: WHY.interests,
       onNext: (btn, err) => {
         if (picked.size < MIN_INTERESTS) { err.textContent = `Pick at least ${MIN_INTERESTS}.`; return false; }
         return save({ interests: [...picked] }, btn, err);
@@ -120,11 +162,14 @@ export async function onboardingView(user, profile, onDone) {
         if (q.multi) picked.has(o.value) ? picked.delete(o.value) : picked.add(o.value);
         else { picked.clear(); picked.add(o.value); }
         refresh();
+        live[q.id] = q.multi ? [...picked] : o.value;
+        refreshSide();
       },
     }, o.label));
     refresh();
     frame(q.text, [el("div", { class: q.multi ? "chips" : "chips stack", role: q.multi ? "group" : "radiogroup" }, ...chips)], {
       nextLabel: isLast ? "Finish" : "Next",
+      whyText: WHY[q.field] || "",
       onNext: async (btn, err) => {
         if (!picked.size) { err.textContent = q.multi ? "Pick at least one." : "Pick one."; return false; }
         const value = q.multi ? [...picked] : [...picked][0];

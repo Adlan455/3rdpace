@@ -5,6 +5,8 @@ import { buildCalendar, dayKey, todayKey, monthOf } from "./calendar.js";
 import { el, show } from "./dom.js";
 import { getMyProfile } from "./services/profile.js";
 import { onboardingView } from "./onboarding.js";
+import { UNIS } from "./unis.js";
+import { tagLabel } from "./services/quiz.js";
 
 const nav = document.getElementById("nav");
 const banner = document.getElementById("banner");
@@ -21,6 +23,22 @@ function fmtDate(iso) {
 }
 
 // ---------- views ----------
+function uniTile(u) {
+  const inner = u.logo
+    ? el("img", { src: u.logo, alt: u.name + " logo", loading: "lazy" })
+    : el("span", { class: "uni-mark", style: `color:${u.color}` }, u.short);
+  return el("li", { class: "uni", style: `--accent:${u.accent}`, title: u.name }, inner, el("span", { class: "uni-name" }, u.name));
+}
+
+function unisPanel() {
+  return el("aside", { class: "panel unis" },
+    el("h3", {}, "For students at Singapore's autonomous universities"),
+    el("ul", { class: "uni-grid" }, ...UNIS.map(uniTile)),
+    el("p", { class: "hint" }, "Sign in with the email your university gave you."));
+}
+
+const authLayout = (...left) => show(el("div", { class: "split" }, el("section", {}, ...left), unisPanel()));
+
 function signInView(prefill = "") {
   const input = el("input", { type: "email", id: "email", placeholder: "you@school.edu.sg", autocomplete: "email", required: "" });
   input.value = prefill;
@@ -37,7 +55,7 @@ function signInView(prefill = "") {
       catch (ex) { err.textContent = ex.message || "Could not send the code. Try again."; btn.disabled = false; btn.textContent = "Send me a code"; }
     },
   }, el("label", { for: "email" }, "School email"), input, btn, err);
-  show(el("h2", {}, "Find events. Meet people."), el("p", { class: "meta" }, "Sign in with your school email. We'll send a one-time code."), form);
+  authLayout(el("h2", {}, "Find events. Meet people."), el("p", { class: "meta" }, "Sign in with your school email. We'll send a one-time code."), form);
 }
 
 function codeView(email) {
@@ -53,14 +71,14 @@ function codeView(email) {
       catch (ex) { err.textContent = ex.message || "Wrong or expired code."; btn.disabled = false; btn.textContent = "Verify"; }
     },
   }, el("label", { for: "code" }, "Code sent to " + email), input, btn, err);
-  show(el("h2", {}, "Check your email"), form,
+  authLayout(el("h2", {}, "Check your email"), form,
     el("button", { class: "link", type: "button", onclick: () => signInView(email) }, "Use a different email"));
 }
 
 function eventCard(ev) {
   const price = ev.price > 0 ? "$" + Number(ev.price).toFixed(2) : "Free";
   const slots = ev.slots == null ? "" : " · " + ev.slots + " slots left";
-  const tags = el("div", {}, ...ev.tags.map((t) => el("span", { class: "tag" }, t)));
+  const tags = el("div", {}, ...ev.tags.map((t) => el("span", { class: "tag" }, tagLabel(t))));
   return el("article", { class: "card" },
     el("h3", {}, ev.title),
     el("p", { class: "meta" }, fmtDate(ev.start) + (ev.venue ? " · " + ev.venue : "")),
@@ -87,18 +105,18 @@ async function eventsView() {
     if (!byDay.has(k)) byDay.set(k, []);
     byDay.get(k).push(ev);
   }
-  const eventDays = new Set(byDay.keys());
+  const eventCounts = new Map([...byDay].map(([k, list]) => [k, list.length]));
 
   // Start on the first day with events from today onwards (else today), so the list is not empty on load.
   const today = todayKey();
-  let selected = [...eventDays].sort().find((k) => k >= today) || today;
+  let selected = [...eventCounts.keys()].sort().find((k) => k >= today) || today;
   let month = monthOf(selected);
 
   const calSlot = el("aside", { class: "cal-side" });
   const listSlot = el("section", { class: "event-list" });
   const draw = () => {
     calSlot.replaceChildren(buildCalendar({
-      month, selected, eventDays,
+      month, selected, eventCounts,
       onSelect: (k) => { selected = k; month = monthOf(k); draw(); },
       onMonth: (m) => { month = m; draw(); },
     }));
@@ -106,7 +124,7 @@ async function eventsView() {
     const label = new Date(selected + "T00:00:00Z").toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
     listSlot.replaceChildren(
       el("h3", { class: "day-title" }, label),
-      ...(items.length ? items.map(eventCard) : [el("p", { class: "state" }, "No events on this day. Pick a day with a dot.")]));
+      ...(items.length ? items.map(eventCard) : [el("p", { class: "state" }, "No events on this day. Pick a highlighted day.")]));
   };
   draw();
   show(title, el("div", { class: "events-layout" }, calSlot, listSlot));
