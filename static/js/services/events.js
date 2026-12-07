@@ -1,8 +1,9 @@
 import { sb, demoMode } from "./supabase.js";
 
 /**
- * Event shape the UI uses (assumed; map from the real `events` columns in toEvent):
- * { id, title, start (ISO string), end, venue, price (number, 0 = free), slots (number|null), tags: string[] }
+ * Event shape the UI uses (see toEvent for the real `events` columns):
+ * { id, title, description, start (ISO), end, venue, price (0 = free), slots (number|null), tags[], size, energy,
+ *   purposes[], culturePass, organiser, image, url }
  */
 const MOCK = [
   { id: "m1", title: "Jazz Night at the Esplanade", start: "2026-12-12T20:00:00+08:00", venue: "Esplanade", price: 0, slots: 12, tags: ["music"] },
@@ -13,17 +14,25 @@ const MOCK = [
   { id: "m6", title: "Beach Cleanup, Changi", start: "2026-12-19T08:00:00+08:00", venue: "Changi Beach", price: 0, slots: 60, tags: ["volunteering", "sustainability", "outdoors"] },
 ];
 
-// Tolerant mapper: real column names are not confirmed yet (check Syauqi's schema).
+// Maps a row of the real `events` table to the UI shape.
 function toEvent(r) {
   return {
     id: r.id,
     title: r.title,
-    start: r.start_time ?? r.starts_at ?? r.start ?? null,
-    end: r.end_time ?? r.ends_at ?? r.end ?? null,
+    description: r.description ?? "",
+    start: r.start_at,
+    end: r.end_at ?? null,
     venue: r.venue ?? "",
-    price: r.price ?? 0,
-    slots: r.slots ?? null,
+    price: Number(r.price ?? 0),
+    slots: r.slots_left ?? null,
     tags: Array.isArray(r.tags) ? r.tags : [],
+    size: r.size ?? null,
+    energy: r.energy ?? null,
+    purposes: Array.isArray(r.purposes) ? r.purposes : [],
+    culturePass: !!r.culture_pass_eligible,
+    organiser: r.organiser ?? "",
+    image: r.image_url ?? null,
+    url: r.primary_url ?? null,
   };
 }
 
@@ -31,7 +40,7 @@ const byStart = (a, b) => (Date.parse(a.start) || 0) - (Date.parse(b.start) || 0
 
 export async function listEvents() {
   if (demoMode) return [...MOCK].sort(byStart);
-  const { data, error } = await sb.from("events").select("*").limit(100);
+  const { data, error } = await sb.from("events").select("*").eq("status", "upcoming").order("start_at").limit(100);
   if (error) throw error;
   return data.map(toEvent).sort(byStart);
 }

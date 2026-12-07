@@ -5,7 +5,10 @@ Only the public Supabase URL and anon/publishable key are exposed.
 import json
 import os
 
+from dotenv import load_dotenv
 from flask import Flask, Response, render_template
+
+load_dotenv()  # reads .env (gitignored) if present
 
 app = Flask(__name__)
 
