@@ -1,9 +1,11 @@
 -- Logic Manager (Syakir): ranking function. Run in the Supabase SQL editor after the Data Manager creates the tables.
 -- culture_pass is just a badge: it shows the event accepts SG Culture Pass credits. It never filters or changes the score.
-create or replace function rank_events(p_user uuid, p_limit int default 20)
+-- Ranks for the signed-in user only (auth.uid()), so nobody can see another student's feed.
+drop function if exists rank_events(uuid, int);  -- removes the old version that took p_user
+create or replace function rank_events(p_limit int default 20)
 returns table (event_id uuid, title text, score numeric, reasons text[], culture_pass boolean)
 language sql stable as $$
-with p as (select * from profiles where id = p_user),
+with p as (select * from profiles where id = auth.uid()),
 s as (
   select e.id, e.title, e.size, p.pref_size, e.culture_pass_eligible,
     coalesce(p.explore, 0) as explore,
