@@ -21,7 +21,8 @@ export async function getMyProfile(userId) {
   return data;
 }
 
-/** Create-or-update own row. Works whether or not a sign-up trigger already made it. */
+/** Update own row, or create it if missing. Works whether or not a sign-up trigger already made it.
+ *  The first save (About you) must include every NOT NULL column, e.g. name. */
 export async function saveMyProfile(userId, patch) {
   if (demoMode) {
     const cur = JSON.parse(localStorage.getItem(DEMO_KEY) || "{}");
@@ -29,9 +30,13 @@ export async function saveMyProfile(userId, patch) {
     localStorage.setItem(DEMO_KEY, JSON.stringify(next));
     return next;
   }
-  const { data, error } = await sb.from("profiles")
-    .upsert({ id: userId, ...patch, updated_at: new Date().toISOString() })
-    .select().single();
-  if (error) throw error;
-  return data;
+  // Not an upsert: Postgres checks NOT NULL on the insert half of an upsert, so a partial patch
+  // (e.g. only interests) would fail even when the row exists. Update first, insert only if missing.
+  const row = { ...patch, updated_at: new Date().toISOString() };
+  const upd = await sb.from("profiles").update(row).eq("id", userId).select().maybeSingle();
+  if (upd.error) throw upd.error;
+  if (upd.data) return upd.data;
+  const ins = await sb.from("profiles").insert({ id: userId, ...row }).select().single();
+  if (ins.error) throw ins.error;
+  return ins.data;
 }
