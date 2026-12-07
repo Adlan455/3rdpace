@@ -28,7 +28,7 @@ const show = (...nodes) => app.replaceChildren(...nodes);
 function fmtDate(iso) {
   if (!iso) return "Date TBC";
   const d = new Date(iso);
-  return isNaN(d) ? "Date TBC" : d.toLocaleString("en-SG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return isNaN(d) ? "Date TBC" : d.toLocaleString("en-SG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" });
 }
 
 // ---------- views ----------
