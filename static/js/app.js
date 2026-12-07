@@ -1,6 +1,7 @@
 import { demoMode } from "./services/supabase.js";
 import { isEduEmail, sendCode, verifyCode, getUser, signOut } from "./services/auth.js";
 import { listEvents } from "./services/events.js";
+import { buildCalendar, dayKey, todayKey, monthOf } from "./calendar.js";
 
 const app = document.getElementById("app");
 const nav = document.getElementById("nav");
@@ -78,16 +79,48 @@ function eventCard(ev) {
 }
 
 async function eventsView() {
-  show(el("h2", {}, "Events"), ...[1, 2, 3].map(() => el("div", { class: "skeleton" })));
+  const title = el("h2", {}, "Events");
+  show(title, ...[1, 2, 3].map(() => el("div", { class: "skeleton" })));
+  let events;
   try {
-    const events = await listEvents();
-    if (!events.length) return show(el("h2", {}, "Events"), el("p", { class: "state" }, "No events yet. Check back soon."));
-    show(el("h2", {}, "Events"), ...events.map(eventCard));
+    events = await listEvents();
   } catch (ex) {
-    show(el("h2", {}, "Events"),
+    return show(title,
       el("p", { class: "state error" }, "Could not load events. " + (ex.message || "")),
       el("button", { onclick: eventsView }, "Retry"));
   }
+  if (!events.length) return show(title, el("p", { class: "state" }, "No events yet. Check back soon."));
+
+  const byDay = new Map();
+  for (const ev of events) {
+    const k = dayKey(ev.start);
+    if (!k) continue;
+    if (!byDay.has(k)) byDay.set(k, []);
+    byDay.get(k).push(ev);
+  }
+  const eventDays = new Set(byDay.keys());
+
+  // Start on the first day with events from today onwards (else today), so the list is not empty on load.
+  const today = todayKey();
+  let selected = [...eventDays].sort().find((k) => k >= today) || today;
+  let month = monthOf(selected);
+
+  const calSlot = el("aside", { class: "cal-side" });
+  const listSlot = el("section", { class: "event-list" });
+  const draw = () => {
+    calSlot.replaceChildren(buildCalendar({
+      month, selected, eventDays,
+      onSelect: (k) => { selected = k; month = monthOf(k); draw(); },
+      onMonth: (m) => { month = m; draw(); },
+    }));
+    const items = byDay.get(selected) || [];
+    const label = new Date(selected + "T00:00:00Z").toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    listSlot.replaceChildren(
+      el("h3", { class: "day-title" }, label),
+      ...(items.length ? items.map(eventCard) : [el("p", { class: "state" }, "No events on this day. Pick a day with a dot.")]));
+  };
+  draw();
+  show(title, el("div", { class: "events-layout" }, calSlot, listSlot));
 }
 
 // ---------- router ----------

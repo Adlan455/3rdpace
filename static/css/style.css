@@ -18,3 +18,21 @@ button:disabled { opacity:.6; cursor:default; }
 .state { text-align:center; color:var(--muted); padding:32px 0; }
 .skeleton { height:96px; border-radius:12px; margin-bottom:12px; background:linear-gradient(90deg,#eceef5,#f6f7fb,#eceef5); background-size:200% 100%; animation:sh 1.2s infinite; }
 @keyframes sh { to { background-position:-200% 0; } }
+
+/* Events: calendar + list */
+.container { max-width:960px; }
+.events-layout { display:grid; grid-template-columns:290px 1fr; gap:20px; align-items:start; }
+.cal-side { position:sticky; top:12px; }
+.calendar { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+.cal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; text-align:center; }
+.cal-wd { font-size:.75rem; color:var(--muted); padding:4px 0; }
+.cal-day { background:none; color:var(--ink); margin:0; padding:8px 0; border-radius:8px; font-size:.9rem; position:relative; }
+.cal-day:hover { background:#eceafc; }
+.cal-day.today { outline:1px solid var(--brand); }
+.cal-day.has-events::after { content:""; position:absolute; left:50%; bottom:3px; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:var(--brand); }
+.cal-day.selected { background:var(--brand); color:#fff; }
+.cal-day.selected.has-events::after { background:#fff; }
+.day-title { margin:0 0 10px; }
+@media (max-width:700px) { .events-layout { grid-template-columns:1fr; } .cal-side { position:static; } }
+form { max-width:420px; }
