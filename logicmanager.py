@@ -7,7 +7,7 @@ What lives here:
 
 Other managers only need:
   parse_answers(form)                 -> (profile_fields, errors)      # IO Manager, onboarding page
-  ranked_feed(supabase_client, uid)   -> list of ranked event dicts    # IO Manager, feed page
+  ranked_feed(signed_in_client)       -> list of ranked event dicts    # IO Manager, feed page
   rank_events_py(events, profile)     -> same shape, no database       # demo fallback / testing
 """
 import json
@@ -156,13 +156,15 @@ def rank_events_py(events: list[dict], profile: dict, limit: int = 20) -> list[d
     return sorted(out, key=lambda r: r["score"], reverse=True)[:limit]
 
 
-def ranked_feed(client, user_id: str, limit: int = 20) -> list[dict]:
-    """Ranked feed from Supabase via the rank_events SQL function (sql/rank_events.sql).
+def ranked_feed(client, limit: int = 20) -> list[dict]:
+    """Ranked feed for the SIGNED-IN user, via the rank_events SQL function (sql/rank_events.sql).
 
-    client: a supabase-py Client (the Data Manager creates it and passes it in).
+    The function ranks for auth.uid(), so `client` must be signed in as that student
+    (in the browser: sb.rpc('rank_events', { p_limit: 20 })). A client using the service key
+    has no signed-in user and gets an empty list.
     Returns dicts with: event_id, title, score, reasons, culture_pass, start_at, venue, price, size, tags.
     """
-    rows = client.rpc("rank_events", {"p_user": user_id, "p_limit": limit}).execute().data or []
+    rows = client.rpc("rank_events", {"p_limit": limit}).execute().data or []
     if not rows:
         return []
     ids = [r["event_id"] for r in rows]
