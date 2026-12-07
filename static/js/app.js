@@ -7,6 +7,9 @@ import { getMyProfile } from "./services/profile.js";
 import { onboardingView } from "./onboarding.js";
 import { UNIS } from "./unis.js";
 import { tagLabel } from "./services/quiz.js";
+import { landingView } from "./landing.js";
+import { feedView } from "./feed.js";
+import { fmtDate, fmtPrice } from "./format.js";
 
 const nav = document.getElementById("nav");
 const banner = document.getElementById("banner");
@@ -14,12 +17,6 @@ const banner = document.getElementById("banner");
 if (demoMode) {
   banner.hidden = false;
   banner.textContent = "Demo mode: Supabase is not configured. Sample events, and the sign-in code is 123456.";
-}
-
-function fmtDate(iso) {
-  if (!iso) return "Date TBC";
-  const d = new Date(iso);
-  return isNaN(d) ? "Date TBC" : d.toLocaleString("en-SG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" });
 }
 
 // ---------- views ----------
@@ -67,7 +64,7 @@ function codeView(email) {
       e.preventDefault();
       err.textContent = "";
       btn.disabled = true; btn.textContent = "Checking...";
-      try { await verifyCode(email, input.value.trim()); location.hash = "#/events"; await render(); }
+      try { await verifyCode(email, input.value.trim()); location.hash = "#/feed"; await render(); }
       catch (ex) { err.textContent = ex.message || "Wrong or expired code."; btn.disabled = false; btn.textContent = "Verify"; }
     },
   }, el("label", { for: "code" }, "Code sent to " + email), input, btn, err);
@@ -76,7 +73,7 @@ function codeView(email) {
 }
 
 function eventCard(ev) {
-  const price = ev.price > 0 ? "$" + Number(ev.price).toFixed(2) : "Free";
+  const price = fmtPrice(ev.price);
   const slots = ev.slots == null ? "" : " · " + ev.slots + " slots left";
   const tags = el("div", {}, ...ev.tags.map((t) => el("span", { class: "tag" }, tagLabel(t))));
   return el("article", { class: "card" },
@@ -131,25 +128,39 @@ async function eventsView() {
 }
 
 // ---------- router ----------
+const link = (href, text, current) => el("a", { class: "navlink", href, "aria-current": current ? "page" : null }, text);
+
 async function render() {
   const user = await getUser();
+  const hash = location.hash || "#/";
   nav.replaceChildren();
-  if (!user) return signInView();
+  window.scrollTo(0, 0);
 
-  nav.append(el("button", { class: "link", onclick: async () => { await signOut(); location.hash = "#/"; await render(); } }, "Sign out"));
+  if (!user) {
+    nav.append(el("a", { class: "btn green small", href: "#/signin" }, "Sign in"));
+    return hash === "#/signin" ? signInView() : landingView();
+  }
+
   show(el("p", { class: "state" }, "Loading..."));
   let profile;
   try {
     profile = await getMyProfile(user.id);
   } catch (ex) {
+    nav.append(el("button", { class: "link", onclick: signOutNow }, "Sign out"));
     return show(el("p", { class: "state error" }, "Could not load your profile. " + (ex.message || "")),
-      el("button", { onclick: render }, "Retry"));
+      el("div", { class: "center" }, el("button", { onclick: render }, "Retry")));
   }
+  const initial = ((profile && profile.name) || user.email || "?").trim()[0].toUpperCase();
+  nav.append(link("#/feed", "Your feed", hash !== "#/events"), link("#/events", "Calendar", hash === "#/events"),
+    el("button", { class: "link", onclick: signOutNow }, "Sign out"), el("span", { class: "avatar", title: user.email || "" }, initial));
+
   if (!profile || !profile.onboarded_at) {
-    return onboardingView(user, profile, () => { location.hash = "#/events"; render(); });
+    return onboardingView(user, profile, () => { location.hash = "#/feed"; render(); });
   }
-  return eventsView();
+  return hash === "#/events" ? eventsView() : feedView(user, profile);
 }
+
+async function signOutNow() { await signOut(); location.hash = "#/"; await render(); }
 
 window.addEventListener("hashchange", render);
 render();
