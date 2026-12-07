@@ -27,7 +27,7 @@ export async function eventView(user, profile, id) {
   let ev, going, ice, rank;
   try {
     [ev, going] = await Promise.all([getEvent(id), listGoing(id)]);
-    [ice, rank] = await Promise.all([getIcebreaker(ev), getFeed(profile, [ev]).then((r) => r[0] || null)]);
+    [ice, rank] = await Promise.all([getIcebreaker(ev), getFeed(profile).then(({ rows }) => rows.find((r) => r.event.id === ev.id) || null)]);
   } catch (ex) {
     return show(back, el("p", { class: "state error" }, "Could not load this event. " + (ex.message || "")),
       el("div", { class: "center" }, el("button", { onclick: () => eventView(user, profile, id) }, "Retry")));
@@ -141,7 +141,7 @@ export async function eventView(user, profile, id) {
         el("h1", {}, ev.title)),
       rank ? ring(rank.score) : null),
     rank ? el("ul", { class: "reasons big" }, ...rank.reasons.map((r) => el("li", {}, r)))
-      : el("p", { class: "meta" }, "This one is above your budget, so it isn't ranked."),
+      : el("p", { class: "meta" }, "Not in your top matches right now."),
     el("dl", { class: "facts" },
       el("div", {}, el("dt", {}, "When"), el("dd", {}, fmtDate(ev.start) + endTime)),
       el("div", {}, el("dt", {}, "Where"), el("dd", {}, ev.venue || "To be confirmed")),

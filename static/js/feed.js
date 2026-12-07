@@ -1,5 +1,4 @@
 import { el, show } from "./dom.js";
-import { listEvents } from "./services/events.js";
 import { getFeed } from "./services/ranking.js";
 import { fmtDay, fmtTime, fmtPrice, firstName } from "./format.js";
 
@@ -43,9 +42,9 @@ export async function feedView(user, profile) {
 
   show(head(), el("div", { class: "grid" }, ...[1, 2, 3, 4, 5, 6].map(() => el("div", { class: "skeleton tall" }))));
 
-  let rows;
+  let rows, source;
   try {
-    rows = await getFeed(profile, await listEvents());
+    ({ rows, source } = await getFeed(profile));
   } catch (ex) {
     return show(head(), el("p", { class: "state error" }, "Could not load your feed. " + (ex.message || "")),
       el("div", { class: "center" }, el("button", { onclick: () => feedView(user, profile) }, "Retry")));
@@ -70,5 +69,6 @@ export async function feedView(user, profile) {
       : [el("p", { class: "state wide" }, "Nothing here. Try another filter.")]));
   };
   draw();
-  show(head("Ranked for you. Each card says why it fits."), chips, count, grid);
+  show(head("Ranked for you. Each card says why it fits."), chips, count, grid,
+    source === "fallback" ? el("p", { class: "hint center" }, "Showing a basic ranking while the full one is being set up.") : null);
 }

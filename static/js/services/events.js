@@ -15,7 +15,7 @@ const MOCK = [
 ];
 
 // Maps a row of the real `events` table to the UI shape.
-function toEvent(r) {
+export function toEvent(r) {
   return {
     id: r.id,
     title: r.title,

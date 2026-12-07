@@ -1,19 +1,58 @@
+import { sb, demoMode } from "./supabase.js";
 import { getQuiz } from "./quiz.js";
+import { listEvents, toEvent } from "./events.js";
 
 /**
- * Feed ranking. MOCK until Syakir ships the real ranker (see rank_prototype.py).
+ * Feed ranking.
  *
- * Interface to keep when swapping in the real one:
- *   getFeed(profile, events) -> Promise<[{ event, score (0-100), reasons: [string, string], culturePass: boolean }]>
+ * Real mode: the browser calls the database function  rank_events(p_limit)  while the student is signed in.
+ * No user id is sent. The function works out who is asking from the sign-in token (auth.uid()), so a student
+ * can never request someone else's feed.
  *
- * User interests and events.tags share one vocabulary, so matching is a plain overlap.
+ * Expected rows from rank_events (one per event, best first):
+ *   the events columns (id, title, start_at, ... or the same fields under "event"),
+ *   score (0-1 or 0-100), reasons (text[]), culture_pass_eligible (bool, optional)
+ *
+ * Until that function exists (or in demo mode) a basic client-side ranking is used. It only reads the
+ * student's own profile, which RLS already limits to them.
+ *
+ * getFeed(profile) -> Promise<{ rows: [{ event, score, reasons, culturePass }], source: "server" | "fallback" | "demo" }>
  */
+export const FEED_LIMIT = 20;
+const MISSING_FN = new Set(["PGRST202", "42883"]); // PostgREST / Postgres: function not found
+
+export async function getFeed(profile, { limit = FEED_LIMIT } = {}) {
+  if (demoMode) return { rows: await mockFeed(profile, await listEvents()), source: "demo" };
+
+  const { data, error } = await sb.rpc("rank_events", { p_limit: limit });
+  if (error) {
+    if (!MISSING_FN.has(error.code)) throw error;
+    console.warn("rank_events is not in the database yet; using the basic client-side ranking.");
+    return { rows: (await mockFeed(profile, await listEvents())).slice(0, limit), source: "fallback" };
+  }
+  return { rows: (data || []).map(fromServer), source: "server" };
+}
+
+const pct = (n) => Math.round(Math.max(0, Math.min(100, n <= 1 ? n * 100 : n)));
+
+function fromServer(r) {
+  const base = r.event || r;
+  const reasons = Array.isArray(r.reasons) ? r.reasons : r.reasons ? [String(r.reasons)] : [];
+  return {
+    event: toEvent({ ...base, id: base.id ?? r.event_id }),
+    score: pct(Number(r.score ?? 0) || 0),
+    reasons: reasons.map(String).slice(0, 2),
+    culturePass: !!(r.culture_pass_eligible ?? base.culture_pass_eligible),
+  };
+}
+
+// ---------- basic client-side ranking (demo and fallback only) ----------
 const GOAL_TEXT = { social: "making friends", unwind: "unwinding", learning: "learning something", fun: "having fun" };
 const SIZE_TEXT = { small: "A small group, as you like it", medium: "A mid-sized group, as you like it", large: "A big crowd, as you like it" };
 
 const tagsFor = (interest) => [interest];
 
-export async function getFeed(profile, events) {
+async function mockFeed(profile, events) {
   const quiz = await getQuiz();
   const labelOf = (id) => (quiz.interests.find((i) => i.id === id) || { label: id }).label;
   const interests = profile.interests || [];
