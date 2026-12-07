@@ -9,6 +9,7 @@ import { UNIS } from "./unis.js";
 import { tagLabel } from "./services/quiz.js";
 import { landingView } from "./landing.js";
 import { feedView } from "./feed.js";
+import { eventView, leaveEventPage } from "./eventPage.js";
 import { fmtDate, fmtPrice } from "./format.js";
 
 const nav = document.getElementById("nav");
@@ -134,6 +135,7 @@ async function render() {
   const user = await getUser();
   const hash = location.hash || "#/";
   nav.replaceChildren();
+  leaveEventPage();
   window.scrollTo(0, 0);
 
   if (!user) {
@@ -157,6 +159,7 @@ async function render() {
   if (!profile || !profile.onboarded_at) {
     return onboardingView(user, profile, () => { location.hash = "#/feed"; render(); });
   }
+  if (hash.startsWith("#/event/")) return eventView(user, profile, decodeURIComponent(hash.slice(8)));
   return hash === "#/events" ? eventsView() : feedView(user, profile);
 }
 

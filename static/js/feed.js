@@ -21,7 +21,7 @@ function feedCard(row, i) {
   const ev = row.event;
   const slots = ev.slots == null ? null : ev.slots + " left";
   const img = ev.image ? el("img", { src: ev.image, alt: "", loading: "lazy", onerror: (e) => e.currentTarget.remove() }) : null;
-  return el("article", { class: "ecard" },
+  return el("a", { class: "ecard", href: "#/event/" + encodeURIComponent(ev.id), "aria-label": ev.title },
     el("div", { class: "ecard-img " + PASTELS[i % PASTELS.length] },
       img,
       el("span", { class: "pill" }, fmtDay(ev.start)),

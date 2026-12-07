@@ -47,3 +47,15 @@ export async function listEvents() {
   if (error) throw error;
   return data.map(toEvent).sort(byStart);
 }
+
+export async function getEvent(id) {
+  if (demoMode) {
+    const hit = MOCK.find((e) => e.id === id);
+    if (!hit) throw new Error("Event not found.");
+    return normalise(hit);
+  }
+  const { data, error } = await sb.from("events").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Event not found.");
+  return toEvent(data);
+}
