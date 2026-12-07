@@ -17,26 +17,18 @@
  * }
  */
 const MOCK_QUIZ = {
-  // id = tag value shared with events.tags (Nabil) and the ranking (Syakir); label = what users see.
+  // id = canonical tag. The database only accepts these values in profiles.interests (check "interests_canonical")
+  // and events.tags uses the same vocabulary. Add to this list only after the database list changes.
   interests: [
-    { id: "photography", label: "Photography" },
+    { id: "arts", label: "Arts & creativity" },
     { id: "music", label: "Music & gigs" },
-    { id: "film", label: "Film & screenings" },
-    { id: "crafts", label: "Crafts & DIY" },
-    { id: "writing", label: "Writing & books" },
-    { id: "sports", label: "Sports" },
-    { id: "fitness", label: "Fitness" },
     { id: "outdoors", label: "Outdoors & nature" },
-    { id: "dance", label: "Dance" },
-    { id: "gaming", label: "Gaming" },
-    { id: "board_games", label: "Board games" },
+    { id: "sports", label: "Sports & fitness" },
     { id: "food", label: "Food & cafés" },
-    { id: "culture", label: "Culture & heritage" },
-    { id: "languages", label: "Languages" },
     { id: "tech", label: "Tech & making" },
-    { id: "talks", label: "Talks & workshops" },
+    { id: "career", label: "Career & talks" },
+    { id: "games", label: "Games" },
     { id: "volunteering", label: "Volunteering" },
-    { id: "sustainability", label: "Sustainability" },
     { id: "wellness", label: "Wellness & mindfulness" },
   ],
   questions: [

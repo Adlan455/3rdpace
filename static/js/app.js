@@ -131,8 +131,12 @@ async function eventsView() {
 // ---------- router ----------
 const link = (href, text, current) => el("a", { class: "navlink", href, "aria-current": current ? "page" : null }, text);
 
+let renderId = 0; // render() can run twice at once (first load + hashchange); only the latest may draw
+
 async function render() {
+  const me = ++renderId;
   const user = await getUser();
+  if (me !== renderId) return;
   const hash = location.hash || "#/";
   nav.replaceChildren();
   leaveEventPage();
@@ -148,10 +152,12 @@ async function render() {
   try {
     profile = await getMyProfile(user.id);
   } catch (ex) {
+    if (me !== renderId) return;
     nav.append(el("button", { class: "link", onclick: signOutNow }, "Sign out"));
     return show(el("p", { class: "state error" }, "Could not load your profile. " + (ex.message || "")),
       el("div", { class: "center" }, el("button", { onclick: render }, "Retry")));
   }
+  if (me !== renderId) return;
   const initial = ((profile && profile.name) || user.email || "?").trim()[0].toUpperCase();
   nav.append(link("#/feed", "Your feed", hash !== "#/events"), link("#/events", "Calendar", hash === "#/events"),
     el("button", { class: "link", onclick: signOutNow }, "Sign out"), el("span", { class: "avatar", title: user.email || "" }, initial));

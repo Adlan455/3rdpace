@@ -103,15 +103,19 @@ export async function onboardingView(user, profile, onDone) {
       return [el("label", { for: id }, label), input];
     };
     const [nameL, name] = f("name", "Name", { required: true, maxlength: 80, autocomplete: "name" });
-    const [schoolL, school] = f("school", "School", { required: true, maxlength: 80, list: "schools" });
+    const schoolList = ["NUS", "NTU", "SMU", "SIT", "SUTD", "SUSS"];
+    if (p.school && !schoolList.includes(p.school)) schoolList.push(p.school);
+    const school = el("select", { id: "school", name: "school", required: true },
+      el("option", { value: "" }, "Choose one"),
+      ...schoolList.map((n) => el("option", { value: n, selected: p.school === n }, n)));
+    const schoolL = el("label", { for: "school" }, "School");
     const [courseL, course] = f("course", "Course", { required: true, maxlength: 80 });
     const [dobL, dob] = f("dob", "Date of birth", { type: "date", required: true, min: "1920-01-01", max: todayISO() });
     const area = el("select", { id: "area", required: true },
       el("option", { value: "" }, "Choose one"),
       ...AREAS.map((a, i) => el("option", { value: String(i), selected: p._area === i }, a.label)));
-    const schools = el("datalist", { id: "schools" }, ...["NUS", "NTU", "SMU", "SIT", "SUTD", "SUSS"].map((s) => el("option", { value: s })));
 
-    frame("About you", [nameL, name, schoolL, school, schools, courseL, course, dobL, dob,
+    frame("About you", [nameL, name, schoolL, school, courseL, course, dobL, dob,
       el("p", { class: "hint" }, "Used for age-based rules like Culture Pass."),
       el("label", { for: "area" }, "Campus or home area"), area,
       el("p", { class: "hint" }, "Used to rank events near you.")], {

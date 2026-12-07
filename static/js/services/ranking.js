@@ -6,20 +6,12 @@ import { getQuiz } from "./quiz.js";
  * Interface to keep when swapping in the real one:
  *   getFeed(profile, events) -> Promise<[{ event, score (0-100), reasons: [string, string], culturePass: boolean }]>
  *
- * Interest ids (what users pick) are mapped onto the tag names used by the events table.
- * Syakir and Nabil own the final mapping; this one only keeps the demo meaningful.
+ * User interests and events.tags share one vocabulary, so matching is a plain overlap.
  */
-const INTEREST_TO_TAGS = {
-  photography: ["arts"], music: ["music"], film: ["arts"], crafts: ["arts"], writing: ["arts"],
-  sports: ["sports"], fitness: ["sports"], outdoors: ["outdoors"], dance: ["arts", "music"],
-  gaming: ["games"], board_games: ["games"], food: ["food"], culture: ["arts"],
-  languages: ["career"], tech: ["tech"], talks: ["career", "tech"], volunteering: ["volunteering"],
-  sustainability: ["volunteering", "outdoors"], wellness: ["wellness"],
-};
 const GOAL_TEXT = { social: "making friends", unwind: "unwinding", learning: "learning something", fun: "having fun" };
 const SIZE_TEXT = { small: "A small group, as you like it", medium: "A mid-sized group, as you like it", large: "A big crowd, as you like it" };
 
-const tagsFor = (interest) => [interest, ...(INTEREST_TO_TAGS[interest] || [])];
+const tagsFor = (interest) => [interest];
 
 export async function getFeed(profile, events) {
   const quiz = await getQuiz();
