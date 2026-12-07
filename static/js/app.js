@@ -1,5 +1,5 @@
 import { demoMode } from "./services/supabase.js";
-import { isEduEmail, sendCode, verifyCode, getUser, signOut } from "./services/auth.js";
+import { isEduEmail, sendCode, verifyCode, getUser, signOut, NO_ACCOUNT } from "./services/auth.js";
 import { listEvents } from "./services/events.js";
 import { buildCalendar, dayKey, todayKey, monthOf } from "./calendar.js";
 import { el, show } from "./dom.js";
@@ -21,56 +21,75 @@ if (demoMode) {
 }
 
 // ---------- views ----------
+const uniLogos = () => (window.APP_CONFIG || {}).UNI_LOGOS || {};
+
 function uniTile(u) {
-  const inner = u.logo
-    ? el("img", { src: u.logo, alt: u.name + " logo", loading: "lazy" })
-    : el("span", { class: "uni-mark", style: `color:${u.color}` }, u.short);
-  return el("li", { class: "uni", style: `--accent:${u.accent}`, title: u.name }, inner, el("span", { class: "uni-name" }, u.name));
+  const src = uniLogos()[u.id];
+  const mark = () => el("span", { class: "uni-mark", style: `color:${u.color}` }, u.short);
+  const logo = el("span", { class: "uni-logo" },
+    src ? el("img", { src, alt: u.name + " logo", loading: "lazy", onerror: (e) => e.currentTarget.replaceWith(mark()) }) : mark());
+  return el("li", { class: "uni", style: `--accent:${u.accent}`, title: u.name }, logo, el("span", { class: "uni-name" }, u.name));
 }
 
 function unisPanel() {
   return el("aside", { class: "panel unis" },
     el("h3", {}, "For students at Singapore's autonomous universities"),
     el("ul", { class: "uni-grid" }, ...UNIS.map(uniTile)),
-    el("p", { class: "hint" }, "Sign in with the email your university gave you."));
+    el("p", { class: "hint" }, "Use the email your university gave you."));
 }
 
-const authLayout = (...left) => show(el("div", { class: "split" }, el("section", {}, ...left), unisPanel()));
+// Sign up has the university panel. Log in is a single centred card.
+const signupLayout = (...left) => show(el("div", { class: "split" }, el("section", {}, ...left), unisPanel()));
+const loginLayout = (...kids) => show(el("div", { class: "auth-card" }, ...kids));
+const layoutFor = (mode) => (mode === "login" ? loginLayout : signupLayout);
 
-function signInView(prefill = "") {
+const COPY = {
+  signup: { title: "Find events. Meet people.", sub: "Sign up with your school email. We'll send a one-time code.", button: "Send me a code",
+    alt: ["Already have an account?", "Log in", "#/login"], create: true },
+  login: { title: "Welcome back", sub: "Enter your school email and we'll send you a code.", button: "Send me a code",
+    alt: ["New here?", "Sign up", "#/signup"], create: false },
+};
+
+function emailView(mode, prefill = "") {
+  const c = COPY[mode];
   const input = el("input", { type: "email", id: "email", placeholder: "you@school.edu.sg", autocomplete: "email", required: "" });
   input.value = prefill;
   const err = el("div", { class: "error", role: "alert" });
-  const btn = el("button", { type: "submit" }, "Send me a code");
+  const btn = el("button", { type: "submit" }, c.button);
   const form = el("form", {
     onsubmit: async (e) => {
       e.preventDefault();
-      err.textContent = "";
+      err.replaceChildren();
       const email = input.value.trim();
       if (!isEduEmail(email)) { err.textContent = "Please use your school (.edu) email."; return; }
       btn.disabled = true; btn.textContent = "Sending...";
-      try { await sendCode(email); codeView(email); }
-      catch (ex) { err.textContent = ex.message || "Could not send the code. Try again."; btn.disabled = false; btn.textContent = "Send me a code"; }
+      try { await sendCode(email, { create: c.create }); codeView(email, mode); }
+      catch (ex) {
+        err.textContent = (ex.message || "Could not send the code. Try again.") + " ";
+        if (mode === "login" && ex.message === NO_ACCOUNT) err.append(el("a", { href: "#/signup" }, "Go to Sign up"));
+        btn.disabled = false; btn.textContent = c.button;
+      }
     },
   }, el("label", { for: "email" }, "School email"), input, btn, err);
-  authLayout(el("h2", {}, "Find events. Meet people."), el("p", { class: "meta" }, "Sign in with your school email. We'll send a one-time code."), form);
+  layoutFor(mode)(el("h2", {}, c.title), el("p", { class: "meta" }, c.sub), form,
+    el("p", { class: "alt" }, c.alt[0] + " ", el("a", { href: c.alt[2] }, c.alt[1])));
 }
 
-function codeView(email) {
+function codeView(email, mode) {
   const input = el("input", { inputmode: "numeric", autocomplete: "one-time-code", id: "code", placeholder: "6-digit code", required: "" });
   const err = el("div", { class: "error", role: "alert" });
-  const btn = el("button", { type: "submit" }, "Verify");
+  const btn = el("button", { type: "submit" }, mode === "login" ? "Log in" : "Verify");
   const form = el("form", {
     onsubmit: async (e) => {
       e.preventDefault();
       err.textContent = "";
       btn.disabled = true; btn.textContent = "Checking...";
       try { await verifyCode(email, input.value.trim()); location.hash = "#/feed"; await render(); }
-      catch (ex) { err.textContent = ex.message || "Wrong or expired code."; btn.disabled = false; btn.textContent = "Verify"; }
+      catch (ex) { err.textContent = ex.message || "Wrong or expired code."; btn.disabled = false; btn.textContent = mode === "login" ? "Log in" : "Verify"; }
     },
   }, el("label", { for: "code" }, "Code sent to " + email), input, btn, err);
-  authLayout(el("h2", {}, "Check your email"), form,
-    el("button", { class: "link", type: "button", onclick: () => signInView(email) }, "Use a different email"));
+  layoutFor(mode)(el("h2", {}, "Check your email"), form,
+    el("button", { class: "link", type: "button", onclick: () => emailView(mode, email) }, "Use a different email"));
 }
 
 function eventCard(ev) {
@@ -143,8 +162,10 @@ async function render() {
   window.scrollTo(0, 0);
 
   if (!user) {
-    nav.append(el("a", { class: "btn green small", href: "#/signin" }, "Sign in"));
-    return hash === "#/signin" ? signInView() : landingView();
+    nav.append(link("#/login", "Log in", hash === "#/login"), el("a", { class: "btn green small", href: "#/signup" }, "Sign up"));
+    if (hash === "#/login") return emailView("login");
+    if (hash === "#/signup" || hash === "#/signin") return emailView("signup");
+    return landingView();
   }
 
   show(el("p", { class: "state" }, "Loading..."));

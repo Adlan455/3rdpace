@@ -39,9 +39,9 @@ export function landingView() {
       el("h1", {}, "Your third place, beyond lectures and work."),
       el("p", { class: "lead" }, "Find events that suit you and meet people who are going. Sign in with your school email. No spam, no feeds to scroll."),
       el("div", { class: "cta-row" },
-        el("a", { class: "btn terra", href: "#/signin" }, "Find your people"),
+        el("a", { class: "btn terra", href: "#/signup" }, "Find your people"),
         el("button", { type: "button", class: "btn outline", onclick: () => how.scrollIntoView({ behavior: "smooth" }) }, "See how it works")),
-      el("p", { class: "hint" }, "Free for students. Your school email stays private.")),
+      el("p", { class: "hint" }, "Free for students. Your school email stays private. Already a member? ", el("a", { href: "#/login" }, "Log in"))),
     heroVisual());
 
   const clubs = el("section", { class: "clubs" },

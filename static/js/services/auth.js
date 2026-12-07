@@ -13,16 +13,27 @@ const isTestAccount = (email) => !!testEmail() && email.trim().toLowerCase() ===
 const DEMO_KEY = "3rdpace_demo_user";
 const DEMO_CODE = "123456";
 
-export async function sendCode(email) {
-  if (demoMode || isTestAccount(email)) return;
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-  if (error) throw error;
+export const NO_ACCOUNT = "No account found for that email. Sign up first.";
+const DEMO_ACCOUNTS = "3rdpace_demo_accounts";
+const demoAccounts = () => JSON.parse(localStorage.getItem(DEMO_ACCOUNTS) || "[]");
+
+/** create=true is Sign up (makes the account if new). create=false is Log in (existing accounts only). */
+export async function sendCode(email, { create = true } = {}) {
+  if (isTestAccount(email)) return;
+  if (demoMode) {
+    if (!create && !demoAccounts().includes(email.trim().toLowerCase())) throw new Error(NO_ACCOUNT);
+    return;
+  }
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: create } });
+  if (error) throw (!create && /signups? not allowed|not found/i.test(error.message)) ? new Error(NO_ACCOUNT) : error;
 }
 
 export async function verifyCode(email, token) {
   if (demoMode) {
     if (token !== DEMO_CODE) throw new Error("Wrong code. In demo mode use " + DEMO_CODE + ".");
     localStorage.setItem(DEMO_KEY, JSON.stringify({ id: "demo-user", email }));
+    const list = new Set([...demoAccounts(), email.trim().toLowerCase()]);
+    localStorage.setItem(DEMO_ACCOUNTS, JSON.stringify([...list]));
     return;
   }
   if (isTestAccount(email)) {
