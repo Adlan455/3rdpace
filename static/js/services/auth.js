@@ -4,11 +4,17 @@ import { sb, demoMode } from "./supabase.js";
 const EDU = /^[^@\s]+@[^@\s]+\.edu(\.[a-z]{2})?$/i;
 export const isEduEmail = (e) => EDU.test(e.trim());
 
+// Optional test account. Set TEST_ACCOUNT_EMAIL on the server; it signs in with a fixed code, no email sent.
+// In Supabase this is a normal user (Auth > Users) whose password is the code. Leave it unset in production.
+const TEST_CODE = "123456";
+const testEmail = () => String((window.APP_CONFIG || {}).TEST_ACCOUNT_EMAIL || "").toLowerCase();
+const isTestAccount = (email) => !!testEmail() && email.trim().toLowerCase() === testEmail();
+
 const DEMO_KEY = "3rdpace_demo_user";
 const DEMO_CODE = "123456";
 
 export async function sendCode(email) {
-  if (demoMode) return;
+  if (demoMode || isTestAccount(email)) return;
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) throw error;
 }
@@ -17,6 +23,13 @@ export async function verifyCode(email, token) {
   if (demoMode) {
     if (token !== DEMO_CODE) throw new Error("Wrong code. In demo mode use " + DEMO_CODE + ".");
     localStorage.setItem(DEMO_KEY, JSON.stringify({ id: "demo-user", email }));
+    return;
+  }
+  if (isTestAccount(email)) {
+    const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: token });
+    if (error) throw new Error(token === TEST_CODE
+      ? "The test account isn't set up in Supabase yet. Create the user in Auth > Users with password " + TEST_CODE + "."
+      : "Wrong code. For the test account use " + TEST_CODE + ".");
     return;
   }
   const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });

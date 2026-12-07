@@ -23,6 +23,9 @@ def config_js():
     cfg = {
         "SUPABASE_URL": os.environ.get("SUPABASE_URL", ""),
         "SUPABASE_ANON_KEY": os.environ.get("SUPABASE_ANON_KEY", ""),
+        # Optional dev/demo login: this one email signs in with code 123456 (no email is sent).
+        # Leave TEST_ACCOUNT_EMAIL unset in production.
+        "TEST_ACCOUNT_EMAIL": os.environ.get("TEST_ACCOUNT_EMAIL", "").strip().lower(),
     }
     body = "window.APP_CONFIG = " + json.dumps(cfg) + ";"
     return Response(body, mimetype="application/javascript",
