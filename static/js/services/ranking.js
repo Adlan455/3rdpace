@@ -1,6 +1,6 @@
 import { sb, demoMode } from "./supabase.js";
 import { getQuiz } from "./quiz.js";
-import { listEvents, toEvent } from "./events.js";
+import { listEvents, getEventsByIds } from "./events.js";
 
 /**
  * Feed ranking.
@@ -9,9 +9,9 @@ import { listEvents, toEvent } from "./events.js";
  * No user id is sent. The function works out who is asking from the sign-in token (auth.uid()), so a student
  * can never request someone else's feed.
  *
- * Expected rows from rank_events (one per event, best first):
- *   the events columns (id, title, start_at, ... or the same fields under "event"),
- *   score (0-1 or 0-100), reasons (text[]), culture_pass_eligible (bool, optional)
+ * Real rows from rank_events (sql/rank_events.sql, one per event, best first):
+ *   { event_id, title, score (0-1), reasons (text[]), culture_pass (bool) }
+ * It does not return the event details, so the events are looked up by id here.
  *
  * Until that function exists (or in demo mode) a basic client-side ranking is used. It only reads the
  * student's own profile, which RLS already limits to them.
@@ -30,19 +30,20 @@ export async function getFeed(profile, { limit = FEED_LIMIT } = {}) {
     console.warn("rank_events is not in the database yet; using the basic client-side ranking.");
     return { rows: (await mockFeed(profile, await listEvents())).slice(0, limit), source: "fallback" };
   }
-  return { rows: (data || []).map(fromServer), source: "server" };
+  const rows = data || [];
+  const events = new Map((await getEventsByIds(rows.map((r) => r.event_id))).map((e) => [e.id, e]));
+  return { rows: rows.filter((r) => events.has(r.event_id)).map((r) => fromServer(r, events.get(r.event_id))), source: "server" };
 }
 
 const pct = (n) => Math.round(Math.max(0, Math.min(100, n <= 1 ? n * 100 : n)));
 
-function fromServer(r) {
-  const base = r.event || r;
+function fromServer(r, event) {
   const reasons = Array.isArray(r.reasons) ? r.reasons : r.reasons ? [String(r.reasons)] : [];
   return {
-    event: toEvent({ ...base, id: base.id ?? r.event_id }),
+    event,
     score: pct(Number(r.score ?? 0) || 0),
     reasons: reasons.map(String).slice(0, 2),
-    culturePass: !!(r.culture_pass_eligible ?? base.culture_pass_eligible),
+    culturePass: !!r.culture_pass,
   };
 }
 
