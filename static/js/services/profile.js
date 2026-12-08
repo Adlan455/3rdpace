@@ -1,5 +1,9 @@
 import { sb, raise } from "./supabase.js";
 
+export const toPoint = (lat, lng) => `SRID=4326;POINT(${Number(lng)} ${Number(lat)})`;
+
+const PUBLIC_COLS = "id,name,school,course,interests,gallery";
+
 function toProfile(r) {
     return {
         id: r.id,
@@ -71,3 +75,23 @@ export async function updateMyProfile(patch) {
     raise(error);
     return toProfile(data);
 }
+
+export async function getProfileById(id, withHandles = false) {
+    const { data, error } = await sb
+        .from("profiles")
+        .select(PUBLIC_COLS + (withHandles ? ",handles" : ""))
+        .eq("id", id)
+        .maybeSingle();
+    raise(error);
+    if (!data) return null;
+    return {
+        id: data.id,
+        name: data.name,
+        school: data.school ?? "",
+        course: data.course ?? "",
+        interests: data.interests,
+        gallery: data.gallery,
+        handles: withHandles ? (data.handles ?? {}) : {},
+    };
+}
+
