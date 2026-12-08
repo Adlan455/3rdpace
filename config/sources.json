@@ -1,0 +1,29 @@
+
+{
+  "sources": [
+    {
+      "name": "nlb_golibrary",
+      "start_url": "https://nlb.libcal.com/calendar?cid=11498&t=g&d=0000-00-00&cal=11498&audience=2274,2363&inc=0",
+      "enabled": false,
+      "max_pages": 2
+    },
+    {
+      "name": "sg_culture_pass",
+      "start_url": "https://www.sgculturepass.gov.sg/events?lang=en&from=%2F&sortBy=DateEarliestToLatest",
+      "enabled": false,
+      "max_pages": 2
+    },
+    {
+      "name": "dowhatleh_culture_pass",
+      "start_url": "https://dowhatleh.com/activities?source=culturepass",
+      "enabled": false,
+      "max_pages": 2
+    },
+    {
+      "name": "nus_university",
+      "start_url": "https://osa.nus.edu.sg/event-audience/for-public/",
+      "enabled": true,
+      "max_pages": 2
+    }
+  ]
+}
