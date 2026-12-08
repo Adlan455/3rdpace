@@ -1,0 +1,283 @@
+{
+  "_note": "Single source of truth for 3rdPace (Logic Manager, Syakir). Loaded by the website (static/js/services/quiz.js), logicmanager.py, and must match the AI Manager's TAG_SLUGS/PURPOSES and the events.tags values. Change it here first, then tell the team.",
+  "interests": [
+    {
+      "id": "art",
+      "label": "Art & exhibitions"
+    },
+    {
+      "id": "photography",
+      "label": "Photography"
+    },
+    {
+      "id": "music",
+      "label": "Music & gigs"
+    },
+    {
+      "id": "film",
+      "label": "Film & screenings"
+    },
+    {
+      "id": "crafts",
+      "label": "Crafts & DIY"
+    },
+    {
+      "id": "writing",
+      "label": "Writing & books"
+    },
+    {
+      "id": "sports",
+      "label": "Sports"
+    },
+    {
+      "id": "fitness",
+      "label": "Fitness"
+    },
+    {
+      "id": "outdoors",
+      "label": "Outdoors & nature"
+    },
+    {
+      "id": "dance",
+      "label": "Dance"
+    },
+    {
+      "id": "gaming",
+      "label": "Gaming"
+    },
+    {
+      "id": "board_games",
+      "label": "Board games"
+    },
+    {
+      "id": "food",
+      "label": "Food & cafés"
+    },
+    {
+      "id": "culture",
+      "label": "Culture & heritage"
+    },
+    {
+      "id": "languages",
+      "label": "Languages"
+    },
+    {
+      "id": "tech",
+      "label": "Tech & making"
+    },
+    {
+      "id": "talks",
+      "label": "Talks & workshops"
+    },
+    {
+      "id": "volunteering",
+      "label": "Volunteering"
+    },
+    {
+      "id": "sustainability",
+      "label": "Sustainability"
+    },
+    {
+      "id": "wellness",
+      "label": "Wellness & mindfulness"
+    }
+  ],
+  "interest_groups": [
+    {
+      "group": "Creative",
+      "ids": [
+        "art",
+        "photography",
+        "music",
+        "film",
+        "crafts",
+        "writing"
+      ]
+    },
+    {
+      "group": "Active",
+      "ids": [
+        "sports",
+        "fitness",
+        "outdoors",
+        "dance"
+      ]
+    },
+    {
+      "group": "Social & play",
+      "ids": [
+        "gaming",
+        "board_games",
+        "food"
+      ]
+    },
+    {
+      "group": "Mind & culture",
+      "ids": [
+        "culture",
+        "languages",
+        "tech",
+        "talks"
+      ]
+    },
+    {
+      "group": "Giving back & wellbeing",
+      "ids": [
+        "volunteering",
+        "sustainability",
+        "wellness"
+      ]
+    }
+  ],
+  "interest_pick": {
+    "min": 3,
+    "max": 6
+  },
+  "purposes": [
+    "social",
+    "unwind",
+    "learning",
+    "fun"
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "field": "pref_size",
+      "short": "Group size",
+      "multi": false,
+      "text": "You're going to an event alone. What size feels right?",
+      "options": [
+        {
+          "label": "Small group (around 5–15)",
+          "value": "small"
+        },
+        {
+          "label": "Medium (15–50)",
+          "value": "medium"
+        },
+        {
+          "label": "Big crowd (50+)",
+          "value": "large"
+        }
+      ]
+    },
+    {
+      "id": "q2",
+      "field": "pref_energy",
+      "short": "Energy",
+      "multi": false,
+      "text": "What kind of atmosphere do you enjoy?",
+      "options": [
+        {
+          "label": "Chill and low-key",
+          "value": 0
+        },
+        {
+          "label": "A mix of both",
+          "value": 0.5
+        },
+        {
+          "label": "High-energy",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "q3",
+      "field": "goals",
+      "short": "Looking for",
+      "multi": true,
+      "max": 2,
+      "text": "Why do you go to events? Pick up to 2.",
+      "options": [
+        {
+          "label": "Make new friends",
+          "value": "social"
+        },
+        {
+          "label": "Unwind and recharge",
+          "value": "unwind"
+        },
+        {
+          "label": "Learn a skill",
+          "value": "learning"
+        },
+        {
+          "label": "Have fun and try something new",
+          "value": "fun"
+        }
+      ]
+    },
+    {
+      "id": "q4",
+      "field": "explore",
+      "short": "Feed mix",
+      "multi": false,
+      "text": "How adventurous are you with new things?",
+      "options": [
+        {
+          "label": "I stick to what I know I like",
+          "value": 0
+        },
+        {
+          "label": "Open to things close to my interests",
+          "value": 0.5
+        },
+        {
+          "label": "Surprise me",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "q5",
+      "field": "free_slots",
+      "short": "Free time",
+      "multi": true,
+      "text": "When are you usually free? Pick all that apply.",
+      "options": [
+        {
+          "label": "Weekday daytime",
+          "value": "weekday_day"
+        },
+        {
+          "label": "Weekday evenings",
+          "value": "weekday_eve"
+        },
+        {
+          "label": "Weekends",
+          "value": "weekend"
+        }
+      ]
+    },
+    {
+      "id": "q6",
+      "field": "max_price",
+      "short": "Budget",
+      "multi": false,
+      "text": "What's your budget per event?",
+      "options": [
+        {
+          "label": "Free only",
+          "value": 0
+        },
+        {
+          "label": "Up to $10",
+          "value": 10
+        },
+        {
+          "label": "Up to $20",
+          "value": 20
+        },
+        {
+          "label": "Up to $50",
+          "value": 50
+        },
+        {
+          "label": "No limit",
+          "value": null
+        }
+      ]
+    }
+  ]
+}
