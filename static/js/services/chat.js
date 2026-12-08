@@ -1,21 +1,25 @@
 import { sb, demoMode } from "./supabase.js";
 
 /**
- * Event chat. ASSUMED shape of public.messages: { id, event_id, user_id, body, created_at } (confirm with Syauqi).
+ * Event chat. Real shape of public.messages: { id bigint, event_id, user_id, body, sent_at, hidden }.
+ * The UI reads `created_at`, so rows from the database are mapped by norm() below.
  * Needs: Realtime enabled on messages, and RLS so only people going to an event can read or write its messages.
  * If Realtime is not available, subscribe() falls back to refreshing every few seconds.
  */
 export const MAX_LEN = 500;
 const POLL_MS = 4000;
+const COLS = "id,user_id,body,sent_at,hidden";
+const norm = (r) => ({ ...r, created_at: r.sent_at ?? r.created_at });
+const visible = (r) => !r.hidden;
 const demoKey = (eventId) => "3rdpace_demo_chat_" + eventId;
 const readDemo = (eventId) => JSON.parse(localStorage.getItem(demoKey(eventId)) || "[]");
 
 export async function listMessages(eventId) {
   if (demoMode) return readDemo(eventId);
-  const { data, error } = await sb.from("messages").select("id,user_id,body,created_at")
-    .eq("event_id", eventId).order("created_at", { ascending: true }).limit(200);
+  const { data, error } = await sb.from("messages").select(COLS)
+    .eq("event_id", eventId).order("id", { ascending: true }).limit(200);
   if (error) throw error;
-  return data;
+  return data.map(norm).filter(visible);
 }
 
 export async function sendMessage(eventId, userId, body) {
@@ -27,9 +31,9 @@ export async function sendMessage(eventId, userId, body) {
     return row;
   }
   const { data, error } = await sb.from("messages").insert({ event_id: eventId, user_id: userId, body: text })
-    .select("id,user_id,body,created_at").single();
+    .select(COLS).single();
   if (error) throw error;
-  return data;
+  return norm(data);
 }
 
 /**
@@ -46,22 +50,22 @@ export function subscribe(eventId, onMessage, onMode = () => {}) {
   }
 
   let timer = null;
-  let lastAt = new Date().toISOString();
+  let lastId = 0; // messages.id is a bigint that only grows, so it orders chat reliably
   const startPolling = () => {
     if (timer) return;
     onMode("refreshing");
     timer = setInterval(async () => {
       try {
-        const { data } = await sb.from("messages").select("id,user_id,body,created_at")
-          .eq("event_id", eventId).gt("created_at", lastAt).order("created_at", { ascending: true });
-        (data || []).forEach((m) => { lastAt = m.created_at; onMessage(m); });
+        const { data } = await sb.from("messages").select(COLS)
+          .eq("event_id", eventId).gt("id", lastId).order("id", { ascending: true });
+        (data || []).forEach((m) => { lastId = Math.max(lastId, m.id); if (visible(m)) onMessage(norm(m)); });
       } catch { /* try again next tick */ }
     }, POLL_MS);
   };
 
   const channel = sb.channel("event-chat-" + eventId)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `event_id=eq.${eventId}` },
-      (payload) => { lastAt = payload.new.created_at; onMessage(payload.new); })
+      (payload) => { lastId = Math.max(lastId, payload.new.id); if (visible(payload.new)) onMessage(norm(payload.new)); })
     .subscribe((status) => {
       if (status === "SUBSCRIBED") onMode("live");
       else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") startPolling();
