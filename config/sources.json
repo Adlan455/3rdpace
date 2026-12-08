@@ -16,6 +16,12 @@
     {
       "name": "dowhatleh_culture_pass",
       "start_url": "https://dowhatleh.com/activities?source=culturepass",
+      "enabled": false,
+      "max_pages": 2
+    },
+    {
+      "name": "nus_university",
+      "start_url": "https://osa.nus.edu.sg/event-audience/for-public/",
       "enabled": true,
       "max_pages": 2
     }

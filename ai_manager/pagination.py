@@ -1,8 +1,6 @@
 
 """Shared pagination detection and navigation."""
 
-import re
-
 
 class PaginationController:
     """Provides a standard interface for advancing listing pages."""
@@ -72,7 +70,10 @@ class PaginationController:
                         style.visibility === "hidden" ||
                         style.display === "none" ||
                         element.disabled ||
-                        element.getAttribute("aria-disabled") === "true"
+                        element.getAttribute("aria-disabled") === "true" ||
+                        element.closest(
+                            ".mdp-readabler-voice-navigation-command"
+                        )
                     ) {
                         return -1;
                     }
@@ -89,6 +90,22 @@ class PaginationController:
                     const rel = normalise(
                         element.getAttribute("rel")
                     );
+
+                    const href = element.getAttribute("href");
+
+                    if (
+                        element.matches("a.next.page-numbers") &&
+                        href
+                    ) {
+                        return 5;
+                    }
+
+                    if (
+                        element.classList.contains("next") &&
+                        href
+                    ) {
+                        return 4;
+                    }
 
                     if (rel.split(" ").includes("next")) {
                         return 4;

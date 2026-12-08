@@ -1,58 +1,94 @@
 # 3rdPace AI Event Manager
 
-A standalone Python event-ingestion service for the two initial sources:
+A Python event-ingestion service that collects public events from NLB GoLibrary and SG Culture Pass.
 
-- NLB GoLibrary
-- SG Culture Pass
+It uses:
+- **Playwright** for browser automation.
+- **Claude Haiku** to filter event links.
+- **Claude Sonnet** to extract event information.
 
-It uses Playwright to render listing and event pages, Claude Haiku to triage links,
-and Claude Sonnet to extract structured event data. Each successfully processed
-event is written to its own JSON file.
-
-## Important: what the AI does
-
-Playwright performs browser navigation and reads rendered page content. The
-application sends link metadata to Haiku and event-page text to Sonnet. Claude
-does not independently operate a remote browser or click controls; the Python
-pipeline coordinates the browser actions based on the model's selected link indexes.
+Each successfully processed event is saved as an individual JSON file.
 
 ## Requirements
 
-- Python 3.10 or newer
-- An Anthropic API key with access to the configured Haiku and Sonnet models
-- Internet access to the two event websites
+- Python 3.10+
+- Git
+- Anthropic API key
+- Internet connection
 
-## Windows PowerShell setup
+## Installation (Windows PowerShell)
 
-Open this folder in VS Code, then run:
+Run these commands from the project root directory.
+
+**1. Create and activate virtual environment**
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+```
+
+**2. Install dependencies**
+
+```powershell
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+Ensure `requirements.txt` contains:
+
+```text
+anthropic>=0.49.0
+playwright>=1.50.0
+python-dotenv>=1.0.1
+pytest
+tzdata
+```
+
+**3. Install Playwright Chromium**
+
+```powershell
 playwright install chromium
+```
+
+**4. Configure environment variables**
+
+```powershell
 Copy-Item .env.example .env
 ```
 
-Open `.env` in VS Code and replace:
+Open `.env` and add your Anthropic API key:
 
 ```env
-ANTHROPIC_API_KEY=PASTE_YOUR_CLAUDE_API_KEY_HERE
+ANTHROPIC_API_KEY=YOUR_API_KEY
 ```
 
-with your actual key. Do not commit `.env` to GitHub.
+Keep your `.env` private. Do not commit it to GitHub.
 
-Run:
+## Running the Application
 
 ```powershell
 python run.py
 ```
 
-Output is written to `output/events/`, one `.json` file per event.
+Generated JSON files are saved in:
 
-## Output contract
+```text
+output/events/
+```
 
-Required fields:
+## Running Tests
+
+Run the automated test suite:
+
+```powershell
+python -m pytest -v
+```
+
+Run tests after making code changes to check that existing functionality still works.
+
+## Output JSON Format
+
+Each event follows this structure:
 
 ```json
 {
@@ -68,65 +104,33 @@ Required fields:
 }
 ```
 
-Unknown facts are `null`, not guessed. `km` is always `null` at ingestion because
-distance depends on the end-user's location. Optional fields `culture_pass_eligible`,
-`url`, `venue` and `description` are included only when extracted.
+- Unknown values are `null`, not guessed.
+- `km` remains `null` because distance depends on the user's location.
+- `culture_pass_eligible` is optional.
+- `url`, `venue` and `description` are internal fields and are not exported.
+- Do not add an `end_at` field.
 
-### Tag slug mapping
+Allowed purposes: `social`, `unwind`, `learning`, `fun`.
 
-| User's tag | JSON slug |
-|---|---|
-| Art & exhibitions | `art` |
-| Photography | `photography` |
-| Music & gigs | `music` |
-| Film & screenings | `film` |
-| Crafts & DIY | `crafts` |
-| Writing & books | `writing` |
-| Sports | `sports` |
-| Fitness | `fitness` |
-| Outdoors & nature | `outdoors` |
-| Dance | `dance` |
-| Gaming | `gaming` |
-| Board games | `board_games` |
-| Food & cafés | `food` |
-| Culture & heritage | `culture` |
-| Languages | `languages` |
-| Tech & making | `tech` |
-| Talks & workshops | `talks` |
-| Volunteering | `volunteering` |
-| Sustainability | `sustainability` |
-| Wellness & mindfulness | `wellness` |
+Allowed sizes: `small`, `medium`, `large`, `null`.
 
-The purposes list is limited to `social`, `unwind`, `learning` and `fun`.
-`size` is `small`, `medium`, `large` or null. `energy` is 0, 0.5, 1 or null.
+Allowed energy values: `0`, `0.5`, `1`, `null`.
 
-## Adding another website
+## Adding Another Website
 
-1. Add a source entry to `config/sources.json` with a unique `name`, `start_url`,
-   `enabled` and optional `max_pages`.
-2. For a site needing custom listing behaviour, create a class in
-   `ai_manager/sources.py` extending `BaseEventSource`.
+1. Add the source configuration to `config/sources.json`.
+2. Create a custom source class in `ai_manager/sources.py` if required.
 3. Register the class in `build_source()`.
 
-The shared pipeline, AI prompts, validator and JSON store do not need to change
-unless the new source has a genuinely different event-page format.
+## Notes
 
-## Notes and limitations
+- Past events are skipped based on Singapore date and time. Currently ongoing events may still be retained.
+- `tzdata` provides timezone database support on Windows.
+- Website layouts and pagination may change, so crawlers may require updates.
+- Claude model IDs can be changed in `.env` if your Anthropic account uses different model access.
+- Respect website terms of use and reasonable request rates.
 
-- Listing pages change over time. The generic anchor discovery and conventional
-  next-page detection may need site-specific selectors if a website uses unusual
-  pagination or loads more items only after scrolling.
-- The configured SG Culture Pass URL starts at page 22, as supplied. The crawler
-  follows conventional next links from there; it does not assume page 1 is desired.
-- The crawler follows pagination links only when they are discoverable as links or
-  next controls. It does not bypass CAPTCHAs, logins, paywalls or access controls.
-- Respect each website's terms, robots guidance and reasonable request rates.
-- This is a best-effort ingestion tool, not a guarantee that every event is found.
-  Check the run log and compare output against each site's live listing.
-- Model identifiers can change or differ by Anthropic account. If a configured
-  model is unavailable, change the corresponding model variable in `.env` to a
-  model ID available to your account.
+## Claude Model Defaults
 
-## Claude model defaults
-
-The defaults are `claude-haiku-5-5` for link filtering and `claude-sonnet-5-5` for event extraction. These IDs can be overridden in `.env` if your Anthropic account uses different model access.
+- `claude-haiku-5-5`: Event link filtering.
+- `claude-sonnet-5-5`: Event information extraction.

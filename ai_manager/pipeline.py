@@ -3,6 +3,8 @@
 
 import logging
 import time
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from .browser import BrowserSession, PageReader
 from .pagination import PaginationController
@@ -11,13 +13,11 @@ from .validation import validate_event
 
 logger = logging.getLogger(__name__)
 
-# True = pagination testing only.
-# False = normal Claude event extraction.
-LISTING_ONLY = False
+SINGAPORE_TIMEZONE = ZoneInfo("Asia/Singapore")
 
 
 class EventIngestionPipeline:
-    """Orchestrates browser crawling and AI event extraction."""
+    """Orchestrates browser crawling, event extraction and persistence."""
 
     def __init__(self, settings, ai, store):
         self.settings = settings
@@ -42,30 +42,6 @@ class EventIngestionPipeline:
                 source = build_source(config)
 
                 self._print_source_information(source)
-
-                if LISTING_ONLY:
-                    visited_pages = self._test_listing_pages(
-                        reader,
-                        source.start_url,
-                        source.max_pages,
-                    )
-
-                    print(
-                        f"[SOURCE] {source.name}: "
-                        f"{visited_pages} listing pages visited."
-                    )
-
-                    print(
-                        f"[TEST MODE] Pagination test completed "
-                        f"for {source.name}."
-                    )
-
-                    print(
-                        "[TEST MODE] Skipping Claude API calls, "
-                        "event extraction and JSON saving."
-                    )
-
-                    continue
 
                 candidates = self._collect_candidates(
                     reader,
@@ -106,48 +82,6 @@ class EventIngestionPipeline:
         print(f"[SOURCE] Maximum pages: {source.max_pages}")
         print(f"{'=' * 50}")
 
-    def _test_listing_pages(
-        self,
-        reader,
-        first_url: str,
-        max_pages: int,
-    ) -> int:
-        """Test pagination through the shared controller."""
-
-        print("\n[CRAWLER] Opening first listing page.")
-
-        reader.open(first_url)
-
-        visited_pages = 1
-
-        print(
-            f"[CRAWLER] Successfully opened listing page "
-            f"1/{max_pages}"
-        )
-
-        while visited_pages < max_pages:
-            advanced = self.pagination.advance(reader.page)
-
-            if not advanced:
-                print(
-                    "[CRAWLER] Could not advance to another page."
-                )
-                break
-
-            visited_pages += 1
-
-            print(
-                f"[CRAWLER] Successfully advanced to listing page "
-                f"{visited_pages}/{max_pages}"
-            )
-
-        print(
-            f"\n[CRAWLER] Total listing pages visited: "
-            f"{visited_pages}"
-        )
-
-        return visited_pages
-
     def _collect_candidates(
         self,
         reader,
@@ -156,6 +90,8 @@ class EventIngestionPipeline:
         """Collect event links while navigating listing pages."""
 
         candidates = []
+
+        print("\n[CRAWLER] Opening first listing page.")
 
         reader.open(source.start_url)
 
@@ -276,7 +212,7 @@ class EventIngestionPipeline:
         candidate,
         saved_paths,
     ) -> None:
-        """Extract, validate and save one event."""
+        """Extract, validate, filter past events and save."""
 
         try:
             reader.open(candidate.url)
@@ -288,10 +224,25 @@ class EventIngestionPipeline:
                 page_text,
             )
 
+            # Read the internal AI filtering field.
+            # It is removed before event validation and JSON export.
+            is_ongoing = (
+                extracted.pop("is_ongoing", False) is True
+            )
+
             event = validate_event(
                 extracted,
                 candidate.url,
             )
+
+            # Skip past events unless they are confirmed ongoing.
+            if self._is_past_event(event) and not is_ongoing:
+                logger.info(
+                    "Skipped past event: %s | %s",
+                    event.title,
+                    event.start_at,
+                )
+                return
 
             saved_paths.append(
                 str(self.store.save(event))
@@ -304,3 +255,46 @@ class EventIngestionPipeline:
                 "Could not process event page: %s",
                 candidate.url,
             )
+
+    @staticmethod
+    def _is_past_event(event) -> bool:
+        """Check whether an event's start date/time has passed."""
+
+        start_at = event.start_at
+
+        if start_at is None:
+            return False
+
+        singapore_now = datetime.now(SINGAPORE_TIMEZONE)
+
+        try:
+            # Date-only values are compared using Singapore's date.
+            if len(start_at) == 10:
+                event_date = date.fromisoformat(start_at)
+                return event_date < singapore_now.date()
+
+            # Convert ISO-8601 strings into datetime objects.
+            event_datetime = datetime.fromisoformat(
+                start_at.replace("Z", "+00:00")
+            )
+
+            # Assume Singapore time when no timezone is provided.
+            if event_datetime.tzinfo is None:
+                event_datetime = event_datetime.replace(
+                    tzinfo=SINGAPORE_TIMEZONE
+                )
+
+            # Normalize timezone before comparison.
+            event_datetime = event_datetime.astimezone(
+                SINGAPORE_TIMEZONE
+            )
+
+            return event_datetime < singapore_now
+
+        except ValueError:
+            logger.warning(
+                "Could not compare event date: %s | %s",
+                event.title,
+                start_at,
+            )
+            raise
