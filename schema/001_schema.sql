@@ -34,7 +34,6 @@ create table profiles (
                           school        text,
                           course        text,
                           dob           date,
-                          citizenship   text check (citizenship in ('SC', 'PR', 'other')),   -- SG Culture Pass check
                           handles       jsonb not null default '{}',     -- e.g. {"instagram": "..."}; shown to co-attendees only
                           gallery       text[] not null default '{}',    -- optional photo URLs
                           interests     text[] not null default '{}',
