@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 # ---------------------------------------------------------------- 1. Quiz
-QUIZ = json.loads((Path(__file__).parent / "quiz.json").read_text(encoding="utf-8"))
+QUIZ = json.loads((Path(__file__).parent / "static" / "quiz.json").read_text(encoding="utf-8"))
 QUESTIONS = QUIZ["questions"]
 INTERESTS = QUIZ["interests"]
 SIZES = ("small", "medium", "large")
