@@ -1,4 +1,34 @@
-# 3rdPace AI Event Manager
+# 3rdPace
+
+3rdPace is an event discovery application with a Python AI event-ingestion service.
+
+## Application
+
+Flask serves the pages, while the browser communicates with Supabase using the public anon key.
+
+### Run the Application
+
+```bash
+python3 -m venv .venv
+pip install -r requirements.txt
+```
+
+Set the Supabase environment variables:
+
+```bash
+SUPABASE_URL=...
+SUPABASE_ANON_KEY=...
+```
+
+Run:
+
+```bash
+python app.py
+```
+
+With no Supabase variables set, the application runs in demo mode with sample events and sign-in code `123456`.
+
+## AI Event Manager
 
 A Python event-ingestion service that collects public events from NLB GoLibrary and SG Culture Pass.
 
@@ -9,14 +39,14 @@ It uses:
 
 Each successfully processed event is saved as an individual JSON file.
 
-## Requirements
+### Requirements
 
 - Python 3.10+
 - Git
 - Anthropic API key
 - Internet connection
 
-## Installation (Windows PowerShell)
+### Installation (Windows PowerShell)
 
 Run these commands from the project root directory.
 
@@ -34,7 +64,7 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Ensure `requirements.txt` contains:
+The event-ingestion service requires:
 
 ```text
 anthropic>=0.49.0
@@ -62,9 +92,9 @@ Open `.env` and add your Anthropic API key:
 ANTHROPIC_API_KEY=YOUR_API_KEY
 ```
 
-Keep your `.env` private. Do not commit it to GitHub.
+Keep your `.env` private. Never commit it, service keys or database passwords to GitHub.
 
-## Running the Application
+### Run the Event Manager
 
 ```powershell
 python run.py
@@ -76,9 +106,7 @@ Generated JSON files are saved in:
 output/events/
 ```
 
-## Running Tests
-
-Run the automated test suite:
+### Running Tests
 
 ```powershell
 python -m pytest -v
@@ -86,7 +114,7 @@ python -m pytest -v
 
 Run tests after making code changes to check that existing functionality still works.
 
-## Output JSON Format
+### Output JSON Format
 
 Each event follows this structure:
 
@@ -116,13 +144,13 @@ Allowed sizes: `small`, `medium`, `large`, `null`.
 
 Allowed energy values: `0`, `0.5`, `1`, `null`.
 
-## Adding Another Website
+### Adding Another Website
 
 1. Add the source configuration to `config/sources.json`.
 2. Create a custom source class in `ai_manager/sources.py` if required.
 3. Register the class in `build_source()`.
 
-## Notes
+### Notes
 
 - Past events are skipped based on Singapore date and time. Currently ongoing events may still be retained.
 - `tzdata` provides timezone database support on Windows.
@@ -130,7 +158,7 @@ Allowed energy values: `0`, `0.5`, `1`, `null`.
 - Claude model IDs can be changed in `.env` if your Anthropic account uses different model access.
 - Respect website terms of use and reasonable request rates.
 
-## Claude Model Defaults
+### Claude Model Defaults
 
 - `claude-haiku-5-5`: Event link filtering.
 - `claude-sonnet-5-5`: Event information extraction.

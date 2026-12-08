@@ -4,3 +4,9 @@ __pycache__/
 .pytest_cache/
 output/
 *.py[cod]
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.idea/
