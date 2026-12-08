@@ -34,15 +34,24 @@ def test_score_range():
 
 
 def test_quiz_parsing():
-    good = {"interests": ["art"], "q1": "small", "q2": "0.5", "q3": ["social", "fun"],
-            "q4": "1", "q5": ["weekend"], "max_price": "15"}
+    good = {"interests": ["art", "photography", "board_games"], "q1": "small", "q2": "0.5",
+            "q3": ["social", "fun"], "q4": "1", "q5": ["weekend"], "q6": "20"}
     fields, errors = parse_answers(good)
-    assert errors == []
-    assert fields["pref_energy"] == 0.5 and fields["explore"] == 1.0 and fields["max_price"] == 15.0
+    assert errors == [], errors
+    assert fields["pref_energy"] == 0.5 and fields["explore"] == 1 and fields["max_price"] == 20
+    assert fields["quiz"]["q3"] == ["social", "fun"]
+
+    no_limit = dict(good, q6="")                       # "No limit" arrives as an empty value
+    fields, errors = parse_answers(no_limit)
+    assert errors == [] and fields["max_price"] is None
 
     bad = dict(good, q3=["social", "fun", "learning"])  # Q3 allows max 2
     _, errors = parse_answers(bad)
     assert any("at most 2" in e for e in errors)
+
+    old_tags = dict(good, interests=["arts", "games", "career"])  # old vocabulary is rejected
+    _, errors = parse_answers(old_tags)
+    assert any("at least 3" in e for e in errors)
 
 
 if __name__ == "__main__":
