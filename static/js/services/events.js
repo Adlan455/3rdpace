@@ -63,3 +63,12 @@ export async function getEvent(id) {
   if (!data) throw new Error("Event not found.");
   return toEvent(data);
 }
+
+/** Events by id, any status. Used for a profile's past events. */
+export async function getEventsByIds(ids) {
+  if (!ids.length) return [];
+  if (demoMode) return MOCK.filter((e) => ids.includes(e.id)).map(normalise).sort(byStart);
+  const { data, error } = await sb.from("events").select("*").in("id", ids);
+  if (error) throw error;
+  return data.map(toEvent).sort(byStart);
+}

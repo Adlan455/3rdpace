@@ -40,3 +40,19 @@ export async function saveMyProfile(userId, patch) {
   if (ins.error) throw ins.error;
   return ins.data;
 }
+
+const PUBLIC_COLS = "id,name,school,course,interests,gallery";
+
+/** Another person's profile. Handles are only requested when `withHandles` is true (you share an event).
+ *  This is a UI rule. Real privacy needs RLS or a secure view from Syauqi. */
+export async function getProfileById(id, withHandles = false) {
+  if (demoMode) {
+    const people = { d1: "Jun", d2: "Nadia", d3: "Priya" };
+    if (!people[id]) return null;
+    return { id, name: people[id], school: "SIT", course: "Computing", interests: ["music", "games"], gallery: [],
+      handles: withHandles ? { instagram: people[id].toLowerCase() } : undefined };
+  }
+  const { data, error } = await sb.from("profiles").select(PUBLIC_COLS + (withHandles ? ",handles" : "")).eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data;
+}

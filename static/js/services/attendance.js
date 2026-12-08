@@ -45,3 +45,11 @@ export async function leave(eventId, userId) {
   const { error } = await sb.from("attendance").delete().eq("event_id", eventId).eq("user_id", userId);
   if (error) throw error;
 }
+
+/** Event ids a user is going to (all dates). Other people's rows may be hidden by RLS, giving []. */
+export async function eventIdsOf(userId) {
+  if (demoMode) return Object.entries(readDemo()).filter(([, ids]) => ids.includes(userId)).map(([eid]) => eid);
+  const { data, error } = await sb.from("attendance").select("event_id").eq("user_id", userId);
+  if (error) throw error;
+  return data.map((r) => r.event_id);
+}

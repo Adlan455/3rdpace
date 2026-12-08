@@ -72,7 +72,7 @@ export async function eventView(user, profile, id) {
       el("h2", {}, "Who's going"),
       going.length
         ? el("div", { class: "people" },
-          ...named.slice(0, 8).map((p, i) => el("span", { class: "person" },
+          ...named.slice(0, 8).map((p, i) => el("a", { class: "person", href: "#/profile/" + encodeURIComponent(p.id) },
             el("i", { class: "av " + PASTELS[i % PASTELS.length] }, initial(p.name)), p.name === "You" ? "You" : p.name.split(/\s+/)[0])),
           going.length > named.length ? el("span", { class: "meta" }, `+${going.length - named.length} more`) : null)
         : el("p", { class: "meta" }, "No one yet. Be the first."),

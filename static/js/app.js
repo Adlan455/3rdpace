@@ -10,6 +10,7 @@ import { tagLabel } from "./services/quiz.js";
 import { landingView } from "./landing.js";
 import { feedView } from "./feed.js";
 import { eventView, leaveEventPage } from "./eventPage.js";
+import { profileView } from "./profilePage.js";
 import { fmtDate, fmtPrice } from "./format.js";
 
 const nav = document.getElementById("nav");
@@ -180,12 +181,14 @@ async function render() {
   }
   if (me !== renderId) return;
   const initial = ((profile && profile.name) || user.email || "?").trim()[0].toUpperCase();
-  nav.append(link("#/feed", "Your feed", hash !== "#/events"), link("#/events", "Calendar", hash === "#/events"),
+  const onProfile = hash.startsWith("#/profile");
+  nav.append(link("#/feed", "Your feed", hash !== "#/events" && !onProfile), link("#/events", "Calendar", hash === "#/events"), link("#/profile", "Profile", hash === "#/profile"),
     el("button", { class: "link", onclick: signOutNow }, "Sign out"), el("span", { class: "avatar", title: user.email || "" }, initial));
 
   if (!profile || !profile.onboarded_at) {
     return onboardingView(user, profile, () => { location.hash = "#/feed"; render(); });
   }
+  if (onProfile) return profileView(user, profile, hash.length > 10 ? decodeURIComponent(hash.slice(10)) : null);
   if (hash.startsWith("#/event/")) return eventView(user, profile, decodeURIComponent(hash.slice(8)));
   return hash === "#/events" ? eventsView() : feedView(user, profile);
 }
