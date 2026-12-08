@@ -68,7 +68,8 @@ export async function profileView(user, myProfile, id = null) {
       const [theirs, mineIds] = await Promise.all([eventIdsOf(id).catch(() => []), eventIdsOf(user.id)]);
       sharedHandles = theirs.some((e) => mineIds.includes(e));
       p = await getProfileById(id, sharedHandles);
-      if (!p) return show(back, el("p", { class: "state" }, "Profile not found."));
+      if (!p) return show(back, el("p", { class: "state" }, sharedHandles ? "Profile not found."
+        : "You can only see profiles of people going to the same event as you."));
       past = await pastEvents(id).catch(() => []);
     }
   } catch (ex) {
