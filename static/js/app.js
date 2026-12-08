@@ -6,7 +6,7 @@ import { el, show } from "./dom.js";
 import { getMyProfile } from "./services/profile.js";
 import { onboardingView } from "./onboarding.js";
 import { UNIS } from "./unis.js";
-import { tagLabel } from "./services/quiz.js";
+import { tagLabel, preloadQuiz } from "./services/quiz.js";
 import { landingView } from "./landing.js";
 import { feedView } from "./feed.js";
 import { eventView, leaveEventPage } from "./eventPage.js";
@@ -196,4 +196,4 @@ async function render() {
 async function signOutNow() { await signOut(); location.hash = "#/"; await render(); }
 
 window.addEventListener("hashchange", render);
-render();
+preloadQuiz().then(render); // tag labels come from quiz.json

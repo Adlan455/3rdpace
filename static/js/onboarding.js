@@ -1,8 +1,6 @@
 import { el, show } from "./dom.js";
-import { getQuiz, AREAS } from "./services/quiz.js";
+import { loadQuiz, AREAS } from "./services/quiz.js";
 import { saveMyProfile, toPoint } from "./services/profile.js";
-
-const MIN_INTERESTS = 3;
 
 // Side panel copy: why each step is asked.
 const WHY = {
@@ -26,7 +24,7 @@ export async function onboardingView(user, profile, onDone) {
   show(el("p", { class: "state" }, "Loading..."));
   let quiz;
   try {
-    quiz = await getQuiz();
+    quiz = await loadQuiz();
   } catch (ex) {
     return show(el("p", { class: "state error" }, "Could not load the quiz. " + (ex.message || "")),
       el("button", { onclick: () => onboardingView(user, profile, onDone) }, "Retry"));
@@ -91,7 +89,8 @@ export async function onboardingView(user, profile, onDone) {
       el("p", { class: "meta" }, `Step ${step + 1} of ${total}`),
       el("div", { class: "progress" }, el("span", { style: `width:${((step + 1) / total) * 100}%` })),
       el("h2", {}, title), ...body, err, el("div", { class: "actions" }, back, next));
-    form.addEventListener("click", (e) => { if (e.target.closest(".chip")) err.textContent = ""; });
+    // Capture phase: clear the old error before a chip's own handler runs, so the handler can set a new one.
+    form.addEventListener("click", (e) => { if (e.target.closest(".chip")) err.textContent = ""; }, true);
     show(el("div", { class: "split" }, form, side));
     form.querySelector("input, button.chip")?.focus();
   }
@@ -133,25 +132,35 @@ export async function onboardingView(user, profile, onDone) {
   }
 
   function interestsStep() {
-    const picked = new Set(p.interests || []);
+    const { min, max } = quiz.pick;
+    const valid = new Set(quiz.interests.map((i) => i.id));
+    const picked = new Set((p.interests || []).filter((id) => valid.has(id))); // drop values from the old list
     const count = el("p", { class: "meta" });
-    const update = () => { count.textContent = `${picked.size} picked (at least ${MIN_INTERESTS})`; };
-    const chips = quiz.interests.map((it) => el("button", {
-      type: "button", class: "chip", "aria-pressed": String(picked.has(it.id)),
-      onclick: (e) => {
-        picked.has(it.id) ? picked.delete(it.id) : picked.add(it.id);
-        e.currentTarget.setAttribute("aria-pressed", String(picked.has(it.id)));
-        update();
-        live.interests = [...picked];
-        refreshSide();
-      },
-    }, it.label));
+    const update = () => { count.textContent = `${picked.size} picked (choose ${min} to ${max})`; };
+    const showError = (msg) => { document.querySelector(".onboard .error").textContent = msg; };
+    const chip = (it) => {
+      const btn = el("button", {
+        type: "button", class: "chip", "aria-pressed": String(picked.has(it.id)),
+        onclick: () => {
+          if (picked.has(it.id)) picked.delete(it.id);
+          else if (picked.size < max) picked.add(it.id);
+          else { showError(`You can pick up to ${max}.`); return; }
+          btn.setAttribute("aria-pressed", String(picked.has(it.id)));
+          update();
+          live.interests = [...picked];
+          refreshSide();
+        },
+      }, it.label);
+      return btn;
+    };
+    const groups = quiz.groups.map((g) => el("fieldset", { class: "chip-group" },
+      el("legend", {}, g.group), el("div", { class: "chips" }, ...g.options.map(chip))));
     update();
-    frame("What are you into?", [count, el("div", { class: "chips" }, ...chips)], {
+    frame("What are you into?", [count, ...groups], {
       whyText: WHY.interests,
-      onNext: (btn, err) => {
-        if (picked.size < MIN_INTERESTS) { err.textContent = `Pick at least ${MIN_INTERESTS}.`; return false; }
-        return save({ interests: [...picked] }, btn, err);
+      onNext: (btn, e) => {
+        if (picked.size < min) { e.textContent = `Pick at least ${min}.`; return false; }
+        return save({ interests: [...picked] }, btn, e);
       },
     });
   }
@@ -196,7 +205,7 @@ export async function onboardingView(user, profile, onDone) {
 
   // Resume where the user left off.
   if (p.name && p.dob) step = 1;
-  if (step === 1 && (p.interests || []).length >= MIN_INTERESTS) {
+  if (step === 1 && (p.interests || []).filter((id) => quiz.interests.some((i) => i.id === id)).length >= quiz.pick.min) {
     const firstUnanswered = quiz.questions.findIndex((q) => !Object.prototype.hasOwnProperty.call(answers, q.id));
     step = 2 + (firstUnanswered === -1 ? quiz.questions.length - 1 : firstUnanswered);
   }
