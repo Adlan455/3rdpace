@@ -4,6 +4,7 @@ import { eventIdsOf } from "./services/attendance.js";
 import { getEventsByIds } from "./services/events.js";
 import { fmtDay } from "./format.js";
 import { tagLabel } from "./services/quiz.js";
+import { moreMenu } from "./safetyUi.js";
 import { UNIS } from "./unis.js";
 
 const IG = /^[A-Za-z0-9._]{1,30}$/;
@@ -40,12 +41,12 @@ function pastSection(events) {
       : el("p", { class: "meta" }, "No past events yet."));
 }
 
-function header(p, mine, onEdit) {
+function header(p, mine, onEdit, userId) {
   return el("div", { class: "pf-head" },
     el("span", { class: "pf-av" }, (p.name || "?").trim()[0].toUpperCase()),
     el("div", { class: "grow" }, el("h1", {}, p.name || "Unnamed"),
       el("p", { class: "meta" }, [p.school, p.course].filter(Boolean).join(" \u00B7 ")), logoFor(p.school)),
-    mine ? el("button", { class: "secondary small", onclick: onEdit }, "Edit") : null);
+    mine ? el("button", { class: "secondary small", onclick: onEdit }, "Edit") : moreMenu(userId, p.id, { onBlocked: () => { location.hash = "#/feed"; } }));
 }
 
 const interestsSection = (p) => el("section", { class: "pf-section" }, el("h2", {}, "Interests"),
@@ -79,7 +80,7 @@ export async function profileView(user, myProfile, id = null) {
     const links = handleLinks(p.handles);
     const gallery = (p.gallery || []).filter(httpsUrl);
     show(back, el("div", { class: "pf" },
-      header(p, mine, edit),
+      header(p, mine, edit, user.id),
       interestsSection(p),
       el("section", { class: "pf-section" }, el("h2", {}, "Handles"),
         links.length ? el("p", { class: "links" }, ...links)

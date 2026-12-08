@@ -6,6 +6,8 @@ import { getIcebreaker } from "./services/icebreaker.js";
 import { getFeed } from "./services/ranking.js";
 import { fmtDate, fmtDay, fmtTime, fmtPrice } from "./format.js";
 import { tagLabel } from "./services/quiz.js";
+import { listBlocked } from "./services/safety.js";
+import { moreMenu } from "./safetyUi.js";
 
 let stopChat = null;
 /** Called by the router whenever the page changes, so the chat connection is always closed. */
@@ -32,6 +34,10 @@ export async function eventView(user, profile, id) {
     return show(back, el("p", { class: "state error" }, "Could not load this event. " + (ex.message || "")),
       el("div", { class: "center" }, el("button", { onclick: () => eventView(user, profile, id) }, "Retry")));
   }
+
+  let blocked = new Set();
+  try { blocked = await listBlocked(user.id); } catch { /* no block list: show everyone */ }
+  const onBlocked = (uid) => () => { blocked.add(uid); drawGoing(); drawChat(); };
 
   const amGoing = () => going.some((p) => p.id === user.id);
   const nameOf = (uid) => (uid === user.id ? "You" : (going.find((p) => p.id === uid) || {}).name || "Someone");
@@ -67,13 +73,15 @@ export async function eventView(user, profile, id) {
 
   // ----- Who's going -----
   function drawGoing() {
-    const named = going.filter((p) => p.name);
+    const named = going.filter((p) => p.name && !blocked.has(p.id));
     goingSlot.replaceChildren(
       el("h2", {}, "Who's going"),
       going.length
         ? el("div", { class: "people" },
-          ...named.slice(0, 8).map((p, i) => el("a", { class: "person", href: "#/profile/" + encodeURIComponent(p.id) },
-            el("i", { class: "av " + PASTELS[i % PASTELS.length] }, initial(p.name)), p.name === "You" ? "You" : p.name.split(/\s+/)[0])),
+          ...named.slice(0, 8).map((p, i) => el("span", { class: "person-wrap" },
+            el("a", { class: "person", href: "#/profile/" + encodeURIComponent(p.id) },
+              el("i", { class: "av " + PASTELS[i % PASTELS.length] }, initial(p.name)), p.name === "You" ? "You" : p.name.split(/\s+/)[0]),
+            p.id === user.id ? null : moreMenu(user.id, p.id, { onBlocked: onBlocked(p.id) }))),
           going.length > named.length ? el("span", { class: "meta" }, `+${going.length - named.length} more`) : null)
         : el("p", { class: "meta" }, "No one yet. Be the first."),
       el("p", { class: "hint" }, `${going.length} going. Only first names are shown.`));
@@ -93,10 +101,12 @@ export async function eventView(user, profile, id) {
     const add = (m) => {
       if (seen.has(m.id)) return;
       seen.add(m.id);
+      if (blocked.has(m.user_id)) return;
       const mine = m.user_id === user.id;
       list.append(el("li", { class: "msg" + (mine ? " mine" : "") },
         el("span", { class: "who" }, nameOf(m.user_id) + " \u00B7 " + fmtTime(m.created_at)),
-        el("span", { class: "body" }, m.body)));
+        el("span", { class: "body" }, m.body),
+        mine ? null : moreMenu(user.id, m.user_id, { messageId: m.id, onBlocked: onBlocked(m.user_id) })));
       list.scrollTop = list.scrollHeight;
     };
 
