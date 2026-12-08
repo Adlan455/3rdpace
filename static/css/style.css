@@ -297,3 +297,21 @@ button.small { padding:8px 18px; margin:0; font-size:.9rem; }
 .msg .more summary { padding:0 8px; min-height:24px; font-size:.8rem; }
 .msg .more-body { top:auto; bottom:100%; }
 
+/* Mobile polish: no sideways scroll, 44px tap targets */
+@media (max-width:480px) {
+  html, body { overflow-x:hidden; }
+  .topbar { flex-wrap:wrap; row-gap:2px; }
+  #nav { width:100%; justify-content:space-between; }
+  .navlink, button.link, .fchip, button, .btn, input, select { min-height:44px; }
+  .navlink, button.link { display:inline-flex; align-items:center; }
+  .brand { min-height:44px; }
+  .back { padding:12px 0; margin:0 0 4px; }
+  .more summary { min-height:44px; display:inline-flex; align-items:center; }
+  .msg .more summary { min-height:32px; }
+  .btn.small, button.small { min-height:44px; }
+  .past a { display:inline-block; padding:8px 0; }
+  .container { padding:12px 14px 56px; }
+  .more-body { width:min(230px, calc(100vw - 60px)); }
+  .cal-day { min-height:44px; }
+  .links a { display:inline-block; padding:10px 0; }
+}
