@@ -1,4 +1,4 @@
-import { sb, demoMode } from "./supabase.js";
+import { sb, demoMode, raise } from "./supabase.js";
 
 // Friendly client-side hint only. The real domain allowlist must be enforced by Supabase (Syauqi).
 const EDU = /^[^@\s]+@[^@\s]+\.edu(\.[a-z]{2})?$/i;
@@ -10,7 +10,7 @@ const DEMO_CODE = "123456";
 export async function sendCode(email) {
   if (demoMode) return;
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-  if (error) throw error;
+  if (error){raise(error); throw error} ;
 }
 
 export async function verifyCode(email, token) {
@@ -20,7 +20,7 @@ export async function verifyCode(email, token) {
     return;
   }
   const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
-  if (error) throw error;
+  if (error){raise(error); throw error}
 }
 
 export async function getUser() {
@@ -33,3 +33,4 @@ export async function signOut() {
   if (demoMode) return localStorage.removeItem(DEMO_KEY);
   await sb.auth.signOut();
 }
+

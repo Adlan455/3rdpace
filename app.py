@@ -6,6 +6,8 @@ import json
 import os
 
 from flask import Flask, Response, render_template
+from dotenv import load_dotenv
+load_dotenv()
 
 app = Flask(__name__)
 
@@ -25,6 +27,8 @@ def config_js():
     return Response(body, mimetype="application/javascript",
                     headers={"Cache-Control": "no-store"})
 
+@app.get("/healthz")
+def healthz(): return {"ok": True}
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=True)
