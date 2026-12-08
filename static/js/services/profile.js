@@ -95,3 +95,9 @@ export async function getProfileById(id, withHandles = false) {
     };
 }
 
+export async function saveMyProfile(userId, patch) {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) throw new Error("Sign in first.");
+    await ensureMyProfile(user);      // creates the row (+ name) if missing
+    return updateMyProfile(patch);    // whitelisted partial update
+}

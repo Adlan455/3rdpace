@@ -127,3 +127,28 @@ export async function ensureGoing(eventId) {
     return { joined: false, reason: ex.message };
   }
 }
+
+/** [{ id, name|null }] for everyone going. name is null when RLS hides them. */
+export async function listGoing(eventId) {
+    if (demoMode) return [];
+    const { data, error } = await sb
+        .from("attendance")
+        .select("user_id, profile:profiles(id, name)")
+        .eq("event_id", eventId);
+    raise(error);
+    return (data ?? []).map((r) => ({ id: r.user_id, name: r.profile?.name ?? null }));
+}
+
+/** Old signature: join(eventId, userId). userId is ignored -- the session decides. */
+export async function join(eventId) {
+    return ensureGoing(eventId);          // safe to call twice
+}
+
+export async function leave(eventId) {
+    return leaveEvent(eventId);
+}
+
+/** Old name for listMyEventIds(). userId is ignored -- the session decides. */
+export async function eventIdsOf() {
+    return listMyEventIds();
+}
