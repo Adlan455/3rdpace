@@ -12,6 +12,7 @@
  *     short: string,    // label in the onboarding summary
  *     text: string,
  *     multi: boolean,   // true -> text[] column
+ *     max?: number,     // cap for a multi pick (goals: 2), mirrored by the DB
  *     options: [{ label, value }]
  *   }]
  * }
@@ -55,6 +56,7 @@ function normalise(raw) {
     field: q.field,
     text: q.text,
     multi: q.type === "multi",
+      max: q.max,
     options: q.options,
   }));
   if (!questions.some((q) => q.field === BUDGET_QUESTION.field)) questions.push(BUDGET_QUESTION);

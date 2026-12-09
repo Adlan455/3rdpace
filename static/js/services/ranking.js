@@ -31,6 +31,10 @@ export async function getFeed(profile, { limit = FEED_LIMIT } = {}) {
     return { rows: (await mockFeed(profile, await listEvents())).slice(0, limit), source: "fallback" };
   }
   const rows = data || [];
+  if(!rows.length){
+      console.warn("rank_events returned no rows; using the basic client-side ranking.");
+      return { rows: (await mockFeed(profile, await listEvents())).slice(0, limit), source: "fallback" };
+  };
   const events = new Map((await getEventsByIds(rows.map((r) => r.event_id))).map((e) => [e.id, e]));
   return { rows: rows.filter((r) => events.has(r.event_id)).map((r) => fromServer(r, events.get(r.event_id))), source: "server" };
 }

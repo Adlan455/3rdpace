@@ -172,6 +172,12 @@ export async function onboardingView(user, profile, onDone) {
     const chips = q.options.map((o) => el("button", {
       type: "button", class: "chip option",
       onclick: () => {
+          if (q.multi && !picked.has(o.value) && q.max && picked.size >= q.max) {
+              // profiles.goals is cardinality <= 2; stop the pick here, not at the DB
+            const e = document.querySelector(".onboard .error");
+            if (e) e.textContent = `Pick up to ${q.max}.`;
+                return;
+          }
         if (q.multi) picked.has(o.value) ? picked.delete(o.value) : picked.add(o.value);
         else { picked.clear(); picked.add(o.value); }
         refresh();

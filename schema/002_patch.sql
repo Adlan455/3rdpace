@@ -36,19 +36,16 @@ create index if not exists blocks_blocked_idx on blocks (blocked_id);
 -- drop table if exists blocks;
 
 -- ---------------------------------------------------------------------------
--- 4. Canonical vocabulary. Uncomment only once quiz.json exists, and copy the
---    array from it verbatim. These three lists must be identical or ranking
---    silently returns nothing:
---      quiz.json  ==  this array  ==  Pydantic Literal[...] in ai.py
---    Must be applied BEFORE the first import: adding a CHECK to a table that
---    already holds invalid rows fails.
+-- 4. Canonical vocabulary -- MOVED TO 005_consolidate.sql.
+--    The tag list that used to sit here was the old 10-value draft ('arts',
+--    'games', 'career', ...) and no longer matches quiz.json. It lived here
+--    commented out, which meant production carried a 20-value constraint that
+--    no file could reproduce. Section 1 of 005 installs the real one, with a
+--    guard that names the offending rows instead of failing on a bare CHECK.
+--
+--    These three lists must stay identical or ranking silently returns
+--    nothing:  quiz.json == the DB constraint == Pydantic Literal[...] in ai.py
 -- ---------------------------------------------------------------------------
--- alter table events add constraint tags_canonical
---   check (tags <@ array['arts','music','sports','tech','food',
---                        'outdoors','games','volunteering','career','wellness']);
--- alter table profiles add constraint interests_canonical
---   check (interests <@ array['arts','music','sports','tech','food',
---                             'outdoors','games','volunteering','career','wellness']);
 
 -- ---------------------------------------------------------------------------
 -- 5. Sanity checks after importing.
