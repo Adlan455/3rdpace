@@ -15,7 +15,6 @@ from datetime import datetime
 from pathlib import Path
 
 # ---------------------------------------------------------------- 1. Quiz
-# Single source of truth: static/quiz.json (the website loads the same file).
 QUIZ = json.loads((Path(__file__).parent / "static" / "quiz.json").read_text(encoding="utf-8"))
 SIZES = ("small", "medium", "large")
 PURPOSES = ("social", "unwind", "learning", "fun")
