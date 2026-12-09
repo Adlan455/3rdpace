@@ -33,6 +33,12 @@ def uni_logos():
 
 
 
+def test_account_emails():
+    """Emails in TEST_ACCOUNT_EMAILS (comma-separated). The old single TEST_ACCOUNT_EMAIL still works."""
+    raw = os.environ.get("TEST_ACCOUNT_EMAILS", "") + "," + os.environ.get("TEST_ACCOUNT_EMAIL", "")
+    return sorted({e.strip().lower() for e in raw.split(",") if e.strip()})
+
+
 @app.get("/")
 def index():
     return render_template("index.html")
@@ -44,9 +50,9 @@ def config_js():
         "SUPABASE_URL": os.environ.get("SUPABASE_URL", ""),
         "SUPABASE_ANON_KEY": os.environ.get("SUPABASE_ANON_KEY", ""),
         # Optional dev/demo login: this one email signs in with code 123456 (no email is sent).
-        # Leave TEST_ACCOUNT_EMAIL unset in production.
+        # Comma-separated in TEST_ACCOUNT_EMAILS. Leave it unset in production.
         "UNI_LOGOS": uni_logos(),
-        "TEST_ACCOUNT_EMAIL": os.environ.get("TEST_ACCOUNT_EMAIL", "").strip().lower(),
+        "TEST_ACCOUNT_EMAILS": test_account_emails(),
     }
     body = "window.APP_CONFIG = " + json.dumps(cfg) + ";"
     return Response(body, mimetype="application/javascript",
