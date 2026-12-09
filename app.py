@@ -1,6 +1,7 @@
 """3rdPace IO Manager: serves the website and the public browser config.
 
-Only the public Supabase URL and anon/publishable key are exposed.
+Exposes only public values: the Supabase URL, the anon key, university logo
+paths and the demo-account emails.
 """
 import json
 import os
@@ -47,9 +48,9 @@ def config_js():
     cfg = {
         "SUPABASE_URL": os.environ.get("SUPABASE_URL", ""),
         "SUPABASE_ANON_KEY": os.environ.get("SUPABASE_ANON_KEY", ""),
-        # Optional dev/demo login: this one email signs in with code 123456 (no email is sent).
-        # Comma-separated in TEST_ACCOUNT_EMAILS. Leave it unset in production.
         "UNI_LOGOS": uni_logos(),
+        # Demo shortcut: these addresses sign in with the fixed code, no email is sent.
+        # Only ever point this at demo accounts - /config.js is public.
         "TEST_ACCOUNT_EMAILS": test_account_emails(),
     }
     body = "window.APP_CONFIG = " + json.dumps(cfg) + ";"

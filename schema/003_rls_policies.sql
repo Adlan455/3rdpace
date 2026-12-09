@@ -132,7 +132,7 @@ create policy reports_read_self on reports
   for select to authenticated using (reporter_id = auth.uid());
 
 -- ---------------------------------------------------------------------------
--- 8. blocks -- delete this section if you dropped the table
+-- 8. blocks
 -- ---------------------------------------------------------------------------
 drop policy if exists blocks_read on blocks;
 create policy blocks_read on blocks

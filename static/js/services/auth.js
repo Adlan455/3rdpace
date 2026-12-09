@@ -1,11 +1,12 @@
 import { sb, demoMode } from "./supabase.js";
 
-// Friendly client-side hint only. The real domain allowlist must be enforced by Supabase (Syauqi).
+// Friendly client-side hint only. The real gate is the enforce_school_email trigger in the database.
 const EDU = /^[^@\s]+@[^@\s]+\.edu(\.[a-z]{2})?$/i;
 export const isEduEmail = (e) => EDU.test(e.trim());
 
-// Optional test accounts. Set TEST_ACCOUNT_EMAILS (comma-separated) on the server; they sign in with a fixed code, no email sent.
-// In Supabase this is a normal user (Auth > Users) whose password is the code. Leave it unset in production.
+// Demo shortcut: these addresses sign in with the fixed code, no email is sent.
+// In Supabase they are normal users (Auth > Users) whose password is that code.
+// Keep this pointed at demo accounts only - /config.js is public.
 const TEST_CODE = "123456";
 const testEmails = () => {
     const cfg = window.APP_CONFIG || {};

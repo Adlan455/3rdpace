@@ -1,6 +1,8 @@
 /**
- * Ice-breaker line for an event. MOCK until Nabil ships his generator.
- * Interface to keep: getIcebreaker(event) -> Promise<string>
+ * Ice-breaker line for an event, keyed by the canonical tag vocabulary.
+ * Add a line here when a tag is added to quiz.json, or that event falls
+ * back to the generic question.
+ * Interface: getIcebreaker(event) -> Promise<string>
  */
 const BY_TAG = {
     art: "What's the last thing you made or saw that you really liked?",

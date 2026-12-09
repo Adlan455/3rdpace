@@ -1,4 +1,4 @@
-"""Logic Manager (Syakir) - 3rdPace
+"""Logic Manager - 3rdPace
 
 What lives here:
   1. Quiz      - load quiz.json, turn onboarding form answers into profile fields

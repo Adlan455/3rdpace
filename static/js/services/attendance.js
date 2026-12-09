@@ -1,7 +1,7 @@
 import { sb, raise, demoMode } from "./supabase.js";
 
 /**
- * "I'm going". ASSUMED shape of public.attendance: { event_id uuid, user_id uuid } (confirm with Syauqi).
+ * "I'm going". Columns: user_id, event_id, status ('going' | 'attended'), created_at.
  * Names of other attendees come from profiles.name only. Handles are never read here.
  * If RLS hides other people's profile rows, names come back empty and the UI shows only a count.
  */

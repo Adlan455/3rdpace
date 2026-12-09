@@ -1,4 +1,4 @@
--- Logic Manager (Syakir): ranking function. Run in the Supabase SQL editor after the Data Manager creates the tables.
+-- Logic Manager: scores every upcoming event for the signed-in student.
 -- culture_pass is just a badge: it shows the event accepts SG Culture Pass credits. It never filters or changes the score.
 -- Ranks for the signed-in user only (auth.uid()), so nobody can see another student's feed.
 drop function if exists rank_events(uuid, int);  -- removes the old version that took p_user

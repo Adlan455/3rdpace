@@ -1,7 +1,7 @@
 import { sb, demoMode } from "./supabase.js";
 
 /**
- * Row shape of public.profiles (Syauqi's schema):
+ * Row shape of public.profiles:
  * { id uuid, name, school, course, dob "YYYY-MM-DD", handles jsonb, gallery text[],
  *   interests text[], quiz jsonb, pref_size text, pref_energy numeric, goals text[],
  *   explore numeric, free_slots text[], max_price numeric|null,
@@ -45,7 +45,7 @@ export async function saveMyProfile(userId, patch) {
 const PUBLIC_COLS = "id,name,school,course,interests,gallery";
 
 /** Another person's profile. Handles are only requested when `withHandles` is true (you share an event).
- *  This is a UI rule. Real privacy needs RLS or a secure view from Syauqi. */
+ *  The database enforces the same rule: RLS plus the public_profiles view. */
 export async function getProfileById(id, withHandles = false) {
   if (demoMode) {
     const people = { d1: "Jun", d2: "Nadia", d3: "Priya" };
