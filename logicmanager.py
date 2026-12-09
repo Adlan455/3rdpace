@@ -16,10 +16,30 @@ from pathlib import Path
 
 # ---------------------------------------------------------------- 1. Quiz
 QUIZ = json.loads((Path(__file__).parent / "static" / "quiz.json").read_text(encoding="utf-8"))
-QUESTIONS = QUIZ["questions"]
-INTERESTS = [i["id"] for i in QUIZ["interests"]]
 SIZES = ("small", "medium", "large")
-PURPOSES = tuple(QUIZ["purposes"])
+PURPOSES = ("social", "unwind", "learning", "fun")
+
+# Budget is asked on the onboarding page (static/js/services/quiz.js) but isn't in quiz.json.
+BUDGET_QUESTION = {
+    "id": "q6", "field": "max_price", "text": "What's your budget per event?", "multi": False,
+    "options": [{"label": "Free only", "value": 0}, {"label": "Up to $10", "value": 10},
+                {"label": "Up to $20", "value": 20}, {"label": "Up to $50", "value": 50},
+                {"label": "No limit", "value": None}],
+}
+
+
+def _normalise_question(q: dict) -> dict:
+    """Accept both quiz.json styles: id 3 or "q3", and type "multi" or multi: true."""
+    qid = str(q["id"])
+    return {**q, "id": qid if qid.startswith("q") else "q" + qid,
+            "multi": bool(q.get("multi") or q.get("type") == "multi")}
+
+
+QUESTIONS = [_normalise_question(q) for q in QUIZ["questions"]]
+if not any(q["field"] == "max_price" for q in QUESTIONS):
+    QUESTIONS.append(BUDGET_QUESTION)
+# interests is a list of strings (current) or of {"id": ...} objects (older format)
+INTERESTS = [i if isinstance(i, str) else i["id"] for i in QUIZ["interests"]]
 
 
 def _match(raw, options):

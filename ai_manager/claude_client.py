@@ -11,7 +11,7 @@ from anthropic import Anthropic
 
 TAG_SLUGS = [
     "art", "photography", "music", "film", "crafts", "writing", "sports",
-    "fitness", "outdoors", "dance", "gaming", "board_games", "food",
+    "fitness", "outdoors", "dance", "gaming", "boardgames", "food",
     "culture", "languages", "tech", "talks", "volunteering",
     "sustainability", "wellness",
 ]
@@ -279,7 +279,7 @@ Fitness=fitness
 Outdoors & nature=outdoors
 Dance=dance
 Gaming=gaming
-Board games=board_games
+Board games=boardgames
 Food & cafés=food
 Culture & heritage=culture
 Languages=languages
