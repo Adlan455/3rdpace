@@ -1,4 +1,4 @@
--- Logic Manager (Syakir): list likely duplicate events to merge (Day 3).
+-- Logic Manager: list likely duplicate events to merge.
 -- needs: create extension if not exists pg_trgm;
 select a.id as keep_id, b.id as dup_id, a.title, b.title as dup_title,
        round(similarity(a.title, b.title)::numeric, 2) as title_sim

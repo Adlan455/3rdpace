@@ -662,7 +662,7 @@ def _quality(db, events, profiles):
     unlimited = sum(1 for e in events if (e.get("slots_left") or 0) >= 999)
     print(f"  INFO  events: {len(events)} total, {past} already started")
     print(f"  INFO  untagged {untagged} | no image {no_image} | no primary_url {no_url}")
-    print(f"  INFO  picsum placeholder images: {placeholder}  (swap before the demo)")
+    print(f"  INFO  picsum placeholder images: {placeholder} ")
     print(f"  INFO  'no limit' slot counts (>=999): {unlimited}")
     print(f"  INFO  profiles: {len(profiles)}")
     onboarded = sum(1 for p in profiles if p.get("onboarded_at"))

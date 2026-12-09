@@ -1,11 +1,11 @@
--- 3rdPace core schema v2 (draft by Syakir for Syauqi) -- paste into the Supabase SQL editor in one go.
--- Fields used by rank_events() and quiz.json must keep these names. Tell Syakir before renaming.
+-- 3rdPace core schema. Run in the Supabase SQL editor, then 002 -> 003 -> 004 -> 005.
+-- Fields used by rank_events() and quiz.json must keep these names.
 --
 -- Design notes
 --   * Expired/cancelled events are NOT moved to a separate archive table. They stay in `events` with
 --     status = 'archived' or 'cancelled', so attendance, chats and "past events" on profiles keep working.
 --   * slots_left is updated by the app without locking. Two people taking the last slot at the same moment
---     can both succeed. Accepted shortcut for the hackathon.
+--     can both succeed. Accepted trade-off.
 --   * Handles and gallery are visible only to people attending the same event. That rule lives in the app
 --     (the Data Manager's is_participant() check), not in a column.
 --   * The server uses the service key, so every query in the app must filter by the logged-in user.

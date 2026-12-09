@@ -1,5 +1,5 @@
 /**
- * Quiz definition, loaded from static/quiz.json (Syakir's file).
+ * Quiz definition, loaded from static/quiz.json.
  *
  * loadQuiz() fetches it once and returns the shape the UI uses:
  * {

@@ -10,7 +10,7 @@ Built for HackRift 2026 (theme: Community).
 
 Sign-up needs a school email, so judges can use the demo account:
 
-- **Email:** name@school.edu.sg, adlan@school.edu.sg, syauqi@school.edu.sg, syakir@school.edu.sg
+- **Emails:** name@school.edu.sg, adlan@school.edu.sg, syauqi@school.edu.sg, syakir@school.edu.sg
 - **Code:** `123456` (no email is sent)
 
 ## The problem
@@ -25,6 +25,8 @@ Young Singaporeans aged 21 to 34 report the highest levels of loneliness of any 
 4. **Join and chat:** "I'm going" opens a live group chat for that event, with an icebreaker.
 
 **Safe by design:** school emails only, Row Level Security on every table, chats and profiles visible only to people going to the same event, and report and block in every chat.
+
+Schema, RLS policies and a 59-check acceptance suite live in `schema/` and `tests/`.
 
 ## Built with
 
@@ -55,12 +57,29 @@ Set the Supabase environment variables:
 ```bash
 SUPABASE_URL=...
 SUPABASE_ANON_KEY=...
+SUPABASE_SERVICE_KEY=...
 ```
 
-Run:
+### Database
+
+Run each file in the Supabase SQL editor, in this order:
+
+```text
+schema/001_schema.sql         tables, triggers, indexes
+schema/002_patch.sql          column defaults, messages.hidden
+schema/003_rls_policies.sql   row level security, 18 policies
+schema/004_chat_window.sql    is_chat_open()
+schema/005_consolidate.sql    tag vocabulary, public_profiles, report_message()
+sql/rank_events.sql           ranking function the feed calls
+sql/slots_trigger.sql         keeps slots_left in step with attendance
+```
+
+Then seed, run, and verify:
 
 ```bash
-python app.py
+python import_events.py events_seed.csv   # 20 events + provenance rows
+python app.py                             # serves the site on :5000
+python tests/test_data_layer.py           # 59 checks
 ```
 
 With no Supabase variables set, the application runs in demo mode with sample events and sign-in code `123456`.

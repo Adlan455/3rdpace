@@ -1,4 +1,4 @@
--- Logic Manager (Syakir): keep events.slots_left in step with attendance (audit item A06).
+-- Logic Manager : keep events.slots_left in step with attendance.
 -- Run in the Supabase SQL editor after schema/001-004.
 --
 -- Joining ("I'm going") takes one slot; leaving gives it back.

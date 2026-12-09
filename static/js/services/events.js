@@ -5,6 +5,8 @@ import { sb, demoMode, raise } from "./supabase.js";
  * { id, title, description, start (ISO), end, venue, price (0 = free), slots (number|null), tags[], size, energy,
  *   purposes[], culturePass, organiser, image, url }
  */
+
+// Demo mode only: used when /config.js is missing, so the site still renders.
 const MOCK = [
   { id: "m1", title: "Jazz Night at the Esplanade", start: "2026-12-12T20:00:00+08:00", venue: "Esplanade", price: 0, slots: 12, tags: ["music"], size: "medium", purposes: ["fun", "social"], culturePass: true },
   { id: "m2", title: "Hack Social: Board Games", start: "2026-12-10T18:30:00+08:00", venue: "SIT@Dover", price: 5, slots: 20, tags: ["boardgames"], size: "small", purposes: ["social", "fun"] },
