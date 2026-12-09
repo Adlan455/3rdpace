@@ -8,6 +8,8 @@ import { fmtDate, fmtDay, fmtTime, fmtPrice } from "./format.js";
 import { tagLabel } from "./services/quiz.js";
 import { listBlocked } from "./services/safety.js";
 import { moreMenu } from "./safetyUi.js";
+import { getProfileById } from "./services/profile.js";
+
 
 let stopChat = null;
 /** Called by the router whenever the page changes, so the chat connection is always closed. */
@@ -106,16 +108,23 @@ export async function eventView(user, profile, id) {
       history.highestId = Math.max(history.highestId, Number(m.id) || 0);
       if (blocked.has(m.user_id)) return;
       const mine = m.user_id === user.id;
-      const li = el("li", { class: "msg" + (mine ? " mine" : "") },
-        el("span", { class: "who" }, nameOf(m.user_id) + " \u00B7 " + fmtTime(m.created_at)),
-        el("span", { class: "body" }, m.body),
+        const when = fmtTime(m.created_at);
+        const who = el("span", { class: "who" }, nameOf(m.user_id) + " \u00B7 " + when);
+        const li = el("li", { class: "msg" + (mine ? " mine" : "") },
+            who,
+            el("span", { class: "body" }, m.body),
           mine ? null : moreMenu(user.id, m.user_id, {
               messageId: m.id,
               onBlocked: onBlocked(m.user_id),
               onReported: (id) => { nodes.get(id)?.remove(); nodes.delete(id); seen.delete(id); },
           }));
       nodes.set(m.id, li);
-      list.append(li);
+        if (!going.some((p) => p.id === m.user_id)) {
+            getProfileById(m.user_id)
+                .then((p) => { if (p?.name) who.textContent = p.name + " \u00B7 " + when; })
+                .catch(() => {});
+        }
+        list.append(li);
       list.scrollTop = list.scrollHeight;
     };
 
