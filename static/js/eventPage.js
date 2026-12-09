@@ -98,9 +98,11 @@ export async function eventView(user, profile, id) {
     const list = el("ul", { class: "msgs", "aria-live": "polite" });
     const status = el("p", { class: "hint" });
     const seen = new Set();
+    const history = { highestId: 0 };
     const add = (m) => {
       if (seen.has(m.id)) return;
       seen.add(m.id);
+      history.highestId = Math.max(history.highestId, Number(m.id) || 0);
       if (blocked.has(m.user_id)) return;
       const mine = m.user_id === user.id;
       list.append(el("li", { class: "msg" + (mine ? " mine" : "") },
@@ -132,7 +134,7 @@ export async function eventView(user, profile, id) {
       .catch((ex) => { err.textContent = "Could not load messages. " + (ex.message || ""); });
     stopChat = subscribe(id, add, (mode) => {
       status.textContent = mode === "live" ? "Live" : "Refreshing every few seconds";
-    });
+    }, history);
   }
 
   function drawAll() { drawRsvp(); drawGoing(); drawChat(); }

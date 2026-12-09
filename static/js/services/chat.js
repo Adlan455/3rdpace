@@ -42,7 +42,7 @@ export async function sendMessage(eventId, userId, body) {
  * onMessage(row) is called for each new message from anyone. Returns a function that stops listening.
  * onMode("live" | "refreshing") reports whether Realtime or the fallback is in use.
  */
-export function subscribe(eventId, onMessage, onMode = () => {}) {
+export function subscribe(eventId, onMessage, onMode = () => {}, history = null) {
   if (demoMode) {
     const seen = new Set(readDemo(eventId).map((m) => m.id));
     const handler = () => readDemo(eventId).filter((m) => !seen.has(m.id)).forEach((m) => { seen.add(m.id); onMessage(m); });
@@ -52,9 +52,14 @@ export function subscribe(eventId, onMessage, onMode = () => {}) {
   }
 
   let timer = null;
-  let lastId = 0; // messages.id is a bigint that only grows, so it orders chat reliably
+    // messages.id is a bigint that only grows, so it orders chat reliably.
+    // history.highestId is filled by the caller as the first page renders, so a
+  // poller that takes over later resumes AFTER what is already on screen
+  // instead of replaying the whole room as if it were new.
+  let lastId = 0;
   const startPolling = () => {
     if (timer) return;
+    if (history) lastId = Math.max(lastId, Number(history.highestId) || 0);
     onMode("refreshing");
     timer = setInterval(async () => {
       try {
