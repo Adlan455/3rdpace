@@ -1,6 +1,43 @@
 # 3rdPace
 
-3rdPace is an event discovery application with a Python AI event-ingestion service.
+**Your third place, beyond lectures and work.** An inclusive, safe third place for students in Singapore: events from every campus and around the city, ranked to your vibe, with a group chat so you never walk in alone.
+
+Built for HackRift 2026 (theme: Community).
+
+## Try it
+
+**Live site:** [DEPLOYED URL]
+
+Sign-up needs a school email, so judges can use the demo account:
+
+- **Email:** [TEST EMAIL]
+- **Code:** `123456` (no email is sent)
+
+## The problem
+
+Young Singaporeans aged 21 to 34 report the highest levels of loneliness of any age group (IPS, 2024), and 8% of youths say they have no close friends, double the 2013 figure (National Youth Survey, 2025). The events that help already exist, but they're scattered across club Instagram pages, Telegram channels and school portals, and walking in alone is the hardest part.
+
+## What it does
+
+1. **Sign up** with a school email, verified by a one-time code.
+2. **Pick your vibe:** 3 to 6 interests, then 6 quick questions (group size, energy, goals, feed mix, free time, budget).
+3. **See your matches:** events ranked for you, each with a match score and the top 2 reasons.
+4. **Join and chat:** "I'm going" opens a live group chat for that event, with an icebreaker.
+
+**Safe by design:** school emails only, Row Level Security on every table, chats and profiles visible only to people going to the same event, and report and block in every chat.
+
+## Built with
+
+Flask and JavaScript · Supabase (PostgreSQL, email sign-in, Realtime chat, Row Level Security) · Claude Haiku and Sonnet for finding and tagging events · Playwright
+
+## Team
+
+| Name | Role |
+|---|---|
+| Adlan | IO Manager: website and frontend |
+| Nabil | AI Manager: event discovery with Claude |
+| Syakir | Logic Manager: quiz, ranking and matching |
+| Syauqi | Data Manager: database, security and data |
 
 ## Application
 
