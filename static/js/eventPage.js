@@ -1,7 +1,7 @@
 import { el, show } from "./dom.js";
 import { getEvent } from "./services/events.js";
 import { listGoing, join, leave } from "./services/attendance.js";
-import { listMessages, sendMessage, subscribe, MAX_LEN } from "./services/chat.js";
+import { listMessages, sendMessage, subscribe, isChatOpen, MAX_LEN } from "./services/chat.js";
 import { getIcebreaker } from "./services/icebreaker.js";
 import { getFeed } from "./services/ranking.js";
 import { fmtDate, fmtDay, fmtTime, fmtPrice } from "./format.js";
@@ -98,20 +98,30 @@ export async function eventView(user, profile, id) {
     const list = el("ul", { class: "msgs", "aria-live": "polite" });
     const status = el("p", { class: "hint" });
     const seen = new Set();
+    const nodes = new Map();            // message id -> <li>, so a report can remove it
+    const history = { highestId: 0 };
     const add = (m) => {
       if (seen.has(m.id)) return;
       seen.add(m.id);
+      history.highestId = Math.max(history.highestId, Number(m.id) || 0);
       if (blocked.has(m.user_id)) return;
       const mine = m.user_id === user.id;
-      list.append(el("li", { class: "msg" + (mine ? " mine" : "") },
+      const li = el("li", { class: "msg" + (mine ? " mine" : "") },
         el("span", { class: "who" }, nameOf(m.user_id) + " \u00B7 " + fmtTime(m.created_at)),
         el("span", { class: "body" }, m.body),
-        mine ? null : moreMenu(user.id, m.user_id, { messageId: m.id, onBlocked: onBlocked(m.user_id) })));
+          mine ? null : moreMenu(user.id, m.user_id, {
+              messageId: m.id,
+              onBlocked: onBlocked(m.user_id),
+              onReported: (id) => { nodes.get(id)?.remove(); nodes.delete(id); seen.delete(id); },
+          }));
+      nodes.set(m.id, li);
+      list.append(li);
       list.scrollTop = list.scrollHeight;
     };
 
-    const input = el("input", { type: "text", maxlength: String(MAX_LEN), placeholder: "Say hi\u2026", "aria-label": "Message", autocomplete: "off" });
-    const send = el("button", { type: "submit", class: "terra" }, "Send");
+    const open = isChatOpen(ev);
+    const input = el("input", { type: "text", maxlength: String(MAX_LEN), placeholder: open ? "Say hi\u2026" : "Chat closed", "aria-label": "Message", autocomplete: "off", disabled: !open });
+    const send = el("button", { type: "submit", class: "terra", disabled: !open }, "Send");
     const err = el("div", { class: "error", role: "alert" });
     const form = el("form", {
       class: "send",
@@ -127,12 +137,13 @@ export async function eventView(user, profile, id) {
       },
     }, input, send);
 
-    chatSlot.replaceChildren(bubble, list, form, err, status);
+    chatSlot.replaceChildren(bubble, list, form, err, status,
+       open ? null : el("p", { class: "hint" }, "This chat closed two hours after the event."));
     listMessages(id).then((rows) => rows.forEach(add))
       .catch((ex) => { err.textContent = "Could not load messages. " + (ex.message || ""); });
     stopChat = subscribe(id, add, (mode) => {
       status.textContent = mode === "live" ? "Live" : "Refreshing every few seconds";
-    });
+    }, history);
   }
 
   function drawAll() { drawRsvp(); drawGoing(); drawChat(); }
