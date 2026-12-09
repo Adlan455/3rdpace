@@ -34,7 +34,7 @@ def test_score_range():
 
 
 def test_quiz_parsing():
-    good = {"interests": ["art", "photography", "board_games"], "q1": "small", "q2": "0.5",
+    good = {"interests": ["art", "photography", "boardgames"], "q1": "small", "q2": "0.5",
             "q3": ["social", "fun"], "q4": "1", "q5": ["weekend"], "q6": "20"}
     fields, errors = parse_answers(good)
     assert errors == [], errors
