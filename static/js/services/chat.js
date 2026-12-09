@@ -16,10 +16,12 @@ const readDemo = (eventId) => JSON.parse(localStorage.getItem(demoKey(eventId)) 
 
 export async function listMessages(eventId) {
   if (demoMode) return readDemo(eventId);
-  const { data, error } = await sb.from("messages").select(COLS)
-    .eq("event_id", eventId).order("id", { ascending: true }).limit(200);
+    // Newest window, then flipped back to chat order: ascending + limit returns
+    // the OLDEST rows, so a busy room would never show the latest messages.
+    const { data, error } = await sb.from("messages").select(COLS)
+        .eq("event_id", eventId).order("id", { ascending: false }).limit(200);
   if (error) throw error;
-  return data.map(norm).filter(visible);
+    return data.reverse().map(norm).filter(visible);
 }
 
 export async function sendMessage(eventId, userId, body) {
