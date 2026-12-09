@@ -333,3 +333,7 @@ button.small { padding:8px 18px; margin:0; font-size:.9rem; }
   .date-range input { flex:1; min-width:140px; }
   .filter-label { flex-basis:100%; }
 }
+
+/* Event photo credit */
+.photo-credit { margin:6px 2px 0; font-size:.72rem; color:var(--muted); }
+.photo-credit a { color:inherit; }
