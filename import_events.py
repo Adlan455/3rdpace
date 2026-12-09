@@ -21,7 +21,9 @@ if you want the feed to look real; nothing in the schema depends on them.
 """
 
 import csv
+import json
 import os
+import sys
 import uuid
 from datetime import datetime, timezone
 
@@ -38,8 +40,10 @@ NS = uuid.UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 
 # must match quiz.json and the AI Manager's Literal[...] exactly
 ALLOWED_TAGS = {
-    "arts", "music", "sports", "tech", "food",
-    "outdoors", "games", "volunteering", "career", "wellness",
+    "art", "photography", "music", "film", "crafts", "writing",
+    "sports", "fitness", "outdoors", "dance", "gaming", "boardgames",
+    "food", "culture", "languages", "tech", "talks", "volunteering",
+    "sustainability", "wellness",
 }
 ALLOWED_PURPOSES = {"social", "unwind", "learning", "fun"}
 ALLOWED_SIZES = {"small", "medium", "large"}
@@ -47,9 +51,25 @@ ALLOWED_ENERGY = {0.0, 0.5, 1.0}
 
 
 def split_array(value: str) -> list[str]:
+    """Accept any of: "art|culture", "{art,culture}", '["art","culture"]', "{}", "art"."""
     if not value:
         return []
-    return [part.strip() for part in value.split("|") if part.strip()]
+    text = value.strip()
+    if text.startswith("["):
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, list):
+                return [str(item).strip() for item in parsed if str(item).strip()]
+        except (ValueError, TypeError):
+            pass
+    if text.startswith("{") and text.endswith("}"):
+        text = text[1:-1]
+        parts = text.split(",")
+    elif "|" in text:
+        parts = text.split("|")
+    else:
+        parts = [text]
+    return [part.strip().strip('"').strip() for part in parts if part.strip()]
 
 
 def as_bool(value: str) -> bool:
@@ -101,7 +121,8 @@ def load_rows(path: str = "events_seed.csv") -> list[dict]:
 
 
 def main() -> None:
-    rows = load_rows()
+    path = sys.argv[1] if len(sys.argv) > 1 else "events_seed.csv"
+    rows = load_rows(path)
     client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
 
     client.table("events").upsert(rows, on_conflict="id").execute()
