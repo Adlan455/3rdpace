@@ -15,26 +15,36 @@ from datetime import datetime
 from pathlib import Path
 
 # ---------------------------------------------------------------- 1. Quiz
-QUIZ = json.loads((Path(__file__).parent / "quiz.json").read_text(encoding="utf-8"))
+QUIZ = json.loads((Path(__file__).parent / "static" / "quiz.json").read_text(encoding="utf-8"))
 QUESTIONS = QUIZ["questions"]
-INTERESTS = QUIZ["interests"]
+INTERESTS = [i["id"] for i in QUIZ["interests"]]
 SIZES = ("small", "medium", "large")
-PURPOSES = ("social", "unwind", "learning", "fun")
+PURPOSES = tuple(QUIZ["purposes"])
 
 
-def _cast(value):
-    """Form values arrive as strings; numeric answers in quiz.json are saved as numbers."""
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return value
+def _match(raw, options):
+    """Return the option value matching a raw form answer, or None.
+
+    Form values arrive as strings ("0.5", "small", "" for null), quiz.json values are typed.
+    """
+    for o in options:
+        v = o["value"]
+        if raw == v or str(raw) == ("" if v is None else str(v)):
+            return o
+        try:
+            if v is not None and not isinstance(v, str) and float(raw) == float(v):
+                return o
+        except (TypeError, ValueError):
+            pass
+    return None
 
 
 def parse_answers(form) -> tuple[dict, list[str]]:
-    """Validate the onboarding form and return (profile_fields, errors).
+    """Validate the onboarding answers and return (profile_fields, errors).
 
     `form` can be Flask's request.form or a plain dict ({"q3": ["social", "fun"], ...}).
-    Field names in the form: interests, q1..q5, max_price (optional).
+    Keys: interests, q1..q6 (q6 = budget; "" or None means no limit).
+    Also returns fields["quiz"]: the raw answers by question id, for profiles.quiz.
     """
     def get_list(key):
         if hasattr(form, "getlist"):
@@ -42,25 +52,31 @@ def parse_answers(form) -> tuple[dict, list[str]]:
         v = form.get(key, [])
         return v if isinstance(v, list) else [v]
 
-    errors, fields = [], {}
+    errors, fields, raw_answers = [], {}, {}
+    pick = QUIZ.get("interest_pick", {})
 
-    interests = [i for i in get_list("interests") if i in INTERESTS]
-    if not interests:
-        errors.append("Pick at least one interest.")
+    interests = list(dict.fromkeys(i for i in get_list("interests") if i in INTERESTS))
+    if len(interests) < pick.get("min", 1):
+        errors.append(f"Pick at least {pick.get('min', 1)} interests.")
+    elif pick.get("max") and len(interests) > pick["max"]:
+        errors.append(f"Pick at most {pick['max']} interests.")
     fields["interests"] = interests
 
     for q in QUESTIONS:
-        allowed = {str(o["value"]) for o in q["options"]}
-        key = f"q{q['id']}"
-        if q["type"] == "single":
-            raw = form.get(key)
-            raw = str(raw) if raw is not None else None
-            if raw not in allowed:
+        key = q["id"]
+        if not q["multi"]:
+            if key not in form:
                 errors.append(f"Please answer: {q['text']}")
                 continue
-            fields[q["field"]] = _cast(raw)
+            o = _match(form.get(key), q["options"])
+            if o is None:
+                errors.append(f"Please answer: {q['text']}")
+                continue
+            fields[q["field"]] = o["value"]
+            raw_answers[key] = o["value"]
         else:
-            picked = [str(v) for v in get_list(key) if str(v) in allowed]
+            picked = [o["value"] for o in (_match(v, q["options"]) for v in get_list(key)) if o]
+            picked = list(dict.fromkeys(picked))
             if not picked:
                 errors.append(f"Please answer: {q['text']}")
                 continue
@@ -68,12 +84,9 @@ def parse_answers(form) -> tuple[dict, list[str]]:
                 errors.append(f"Pick at most {q['max']} for: {q['text']}")
                 continue
             fields[q["field"]] = picked
+            raw_answers[key] = picked
 
-    budget = str(form.get("max_price") or "").strip()
-    try:
-        fields["max_price"] = float(budget) if budget else None
-    except ValueError:
-        errors.append("Budget must be a number.")
+    fields["quiz"] = raw_answers
     return fields, errors
 
 

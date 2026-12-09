@@ -1,5 +1,5 @@
 import { sb, demoMode } from "./supabase.js";
-import { getQuiz } from "./quiz.js";
+import { loadQuiz } from "./quiz.js";
 import { listEvents, getEventsByIds } from "./events.js";
 
 /**
@@ -54,7 +54,7 @@ const SIZE_TEXT = { small: "A small group, as you like it", medium: "A mid-sized
 const tagsFor = (interest) => [interest];
 
 async function mockFeed(profile, events) {
-  const quiz = await getQuiz();
+  const quiz = await loadQuiz();
   const labelOf = (id) => (quiz.interests.find((i) => i.id === id) || { label: id }).label;
   const interests = profile.interests || [];
   const goals = profile.goals || [];
