@@ -6,11 +6,11 @@ Built for HackRift 2026 (theme: Community).
 
 ## Try it
 
-**Live site:** [DEPLOYED URL]
+**Live site:** [3rdpace](https://3rdpace-production.up.railway.app/#/)
 
 Sign-up needs a school email, so judges can use the demo account:
 
-- **Email:** [TEST EMAIL]
+- **Email:** name@school.edu.sg, adlan@school.edu.sg, syauqi@school.edu.sg, syakir@school.edu.sg
 - **Code:** `123456` (no email is sent)
 
 ## The problem
@@ -75,7 +75,7 @@ Each student's feed is ranked by the `rank_events` database function (`sql/rank_
 | Size and energy fit | 0.20 | Average of (1 − size gap) and (1 − energy gap); sizes map to 0 / 0.5 / 1 |
 | Goal match | 0.15 | 1 if any of the event's purposes is one of the student's goals, else 0 |
 | Timing | 0.15 | 1 if the event's slot (weekday day, weekday evening, weekend) is in the student's free time, else 0.3 |
-| Nearby | 0.15 | 1 − distance ÷ 20 km, never below 0 (0.5 if no location) |
+| Nearby | 0.15 | 1 − distance ÷ 20 km, never below 0 |
 | Something new | 0.15 × explore | 1 if the event shares no tags with the student's interests, else 0 |
 
 Only upcoming events with slots left and within the student's budget are shown (free events always are). Each event shows its top 2 reasons, such as "Matches: photography, outdoors".
