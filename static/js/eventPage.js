@@ -1,7 +1,7 @@
 import { el, show } from "./dom.js";
 import { getEvent } from "./services/events.js";
 import { listGoing, join, leave } from "./services/attendance.js";
-import { listMessages, sendMessage, subscribe, MAX_LEN } from "./services/chat.js";
+import { listMessages, sendMessage, subscribe, isChatOpen, MAX_LEN } from "./services/chat.js";
 import { getIcebreaker } from "./services/icebreaker.js";
 import { getFeed } from "./services/ranking.js";
 import { fmtDate, fmtDay, fmtTime, fmtPrice } from "./format.js";
@@ -119,8 +119,9 @@ export async function eventView(user, profile, id) {
       list.scrollTop = list.scrollHeight;
     };
 
-    const input = el("input", { type: "text", maxlength: String(MAX_LEN), placeholder: "Say hi\u2026", "aria-label": "Message", autocomplete: "off" });
-    const send = el("button", { type: "submit", class: "terra" }, "Send");
+    const open = isChatOpen(ev);
+    const input = el("input", { type: "text", maxlength: String(MAX_LEN), placeholder: open ? "Say hi\u2026" : "Chat closed", "aria-label": "Message", autocomplete: "off", disabled: !open });
+    const send = el("button", { type: "submit", class: "terra", disabled: !open }, "Send");
     const err = el("div", { class: "error", role: "alert" });
     const form = el("form", {
       class: "send",
@@ -136,7 +137,8 @@ export async function eventView(user, profile, id) {
       },
     }, input, send);
 
-    chatSlot.replaceChildren(bubble, list, form, err, status);
+    chatSlot.replaceChildren(bubble, list, form, err, status,
+       open ? null : el("p", { class: "hint" }, "This chat closed two hours after the event."));
     listMessages(id).then((rows) => rows.forEach(add))
       .catch((ex) => { err.textContent = "Could not load messages. " + (ex.message || ""); });
     stopChat = subscribe(id, add, (mode) => {

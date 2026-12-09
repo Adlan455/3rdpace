@@ -80,3 +80,21 @@ export function subscribe(eventId, onMessage, onMode = () => {}, history = null)
 
   return () => { if (timer) clearInterval(timer); sb.removeChannel(channel); };
 }
+
+
+/**
+ * Client-side mirror of is_chat_open(): the room stays open until two hours
+ * after end_at, or start + 6h when there is no end time. The database is the
+ * real gate; this only keeps the composer honest.
+ * Pass the mapped event from events.js: { start, end }.
+ */
+export function isChatOpen(event, graceHours = 2) {
+    if (!event) return false;
+    const end = event.end ? new Date(event.end) : null;
+    if (!end || Number.isNaN(end.getTime())) {
+        const start = event.start ? new Date(event.start) : null;
+        if (!start || Number.isNaN(start.getTime())) return false;
+        return Date.now() < start.getTime() + (4 + graceHours) * 3600_000;
+    }
+    return Date.now() < end.getTime() + graceHours * 3600_000;
+}
