@@ -98,6 +98,7 @@ export async function eventView(user, profile, id) {
     const list = el("ul", { class: "msgs", "aria-live": "polite" });
     const status = el("p", { class: "hint" });
     const seen = new Set();
+    const nodes = new Map();            // message id -> <li>, so a report can remove it
     const history = { highestId: 0 };
     const add = (m) => {
       if (seen.has(m.id)) return;
@@ -105,10 +106,16 @@ export async function eventView(user, profile, id) {
       history.highestId = Math.max(history.highestId, Number(m.id) || 0);
       if (blocked.has(m.user_id)) return;
       const mine = m.user_id === user.id;
-      list.append(el("li", { class: "msg" + (mine ? " mine" : "") },
+      const li = el("li", { class: "msg" + (mine ? " mine" : "") },
         el("span", { class: "who" }, nameOf(m.user_id) + " \u00B7 " + fmtTime(m.created_at)),
         el("span", { class: "body" }, m.body),
-        mine ? null : moreMenu(user.id, m.user_id, { messageId: m.id, onBlocked: onBlocked(m.user_id) })));
+          mine ? null : moreMenu(user.id, m.user_id, {
+              messageId: m.id,
+              onBlocked: onBlocked(m.user_id),
+              onReported: (id) => { nodes.get(id)?.remove(); nodes.delete(id); seen.delete(id); },
+          }));
+      nodes.set(m.id, li);
+      list.append(li);
       list.scrollTop = list.scrollHeight;
     };
 
