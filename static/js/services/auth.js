@@ -7,7 +7,7 @@ export const isEduEmail = (e) => EDU.test(e.trim());
 // Optional test accounts. Set TEST_ACCOUNT_EMAILS (comma-separated) on the server; they sign in with a fixed code, no email sent.
 // In Supabase this is a normal user (Auth > Users) whose password is the code. Leave it unset in production.
 const TEST_CODE = "123456";
-const testEmails = () => ((window.APP_CONFIG || {}).TEST_ACCOUNT_EMAILS || []).map((e) => String(e).toLowerCase());
+const testEmails = () => String((window.APP_CONFIG || {}).TEST_ACCOUNT_EMAIL || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
 const isTestAccount = (email) => testEmails().includes(email.trim().toLowerCase());
 
 const DEMO_KEY = "3rdpace_demo_user";

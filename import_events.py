@@ -113,7 +113,6 @@ def load_rows(path: str = "events_seed.csv") -> list[dict]:
                 "image_url": raw["image_url"].strip() or None,
                 "primary_url": raw["primary_url"].strip() or None,
                 "fetched_at": datetime.now(timezone.utc).isoformat(),
-                "status": "upcoming",
                 "raw": {"seed": True, "imported_from": path},
             }
             rows.append(validate(row))
