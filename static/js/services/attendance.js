@@ -1,10 +1,60 @@
 import { sb, raise, demoMode } from "./supabase.js";
 
 /**
- * attendance.js -- who is going to what.
- * Columns: user_id, event_id, status ('going' | 'attended'), created_at
+ * "I'm going". ASSUMED shape of public.attendance: { event_id uuid, user_id uuid } (confirm with Syauqi).
+ * Names of other attendees come from profiles.name only. Handles are never read here.
+ * If RLS hides other people's profile rows, names come back empty and the UI shows only a count.
  */
+const DEMO_KEY = "3rdpace_demo_attendance";
+const DEMO_PEOPLE = [{ id: "d1", name: "Jun" }, { id: "d2", name: "Nadia" }, { id: "d3", name: "Priya" }];
+const readDemo = () => JSON.parse(localStorage.getItem(DEMO_KEY) || "{}");
 
+/** [{ id, name|null }] for everyone going, including the current user. */
+export async function listGoing(eventId) {
+  if (demoMode) {
+    const mine = (readDemo()[eventId] || []).map((id) => ({ id, name: "You" }));
+    return [...DEMO_PEOPLE, ...mine];
+  }
+  const { data, error } = await sb.from("attendance").select("user_id").eq("event_id", eventId);
+  if (error) throw error;
+  const ids = data.map((r) => r.user_id);
+  const names = new Map();
+  if (ids.length) {
+    const res = await sb.from("profiles").select("id,name").in("id", ids);
+    if (!res.error) for (const r of res.data) names.set(r.id, r.name);
+  }
+  return ids.map((id) => ({ id, name: names.get(id) || null }));
+}
+
+export async function join(eventId, userId) {
+  if (demoMode) {
+    const all = readDemo();
+    all[eventId] = [...new Set([...(all[eventId] || []), userId])];
+    return localStorage.setItem(DEMO_KEY, JSON.stringify(all));
+  }
+  const { error } = await sb.from("attendance").insert({ event_id: eventId, user_id: userId });
+  if (error && error.code !== "23505") throw error; // 23505 = already joined
+}
+
+export async function leave(eventId, userId) {
+  if (demoMode) {
+    const all = readDemo();
+    all[eventId] = (all[eventId] || []).filter((id) => id !== userId);
+    return localStorage.setItem(DEMO_KEY, JSON.stringify(all));
+  }
+  const { error } = await sb.from("attendance").delete().eq("event_id", eventId).eq("user_id", userId);
+  if (error) throw error;
+}
+
+/** Event ids a user is going to (all dates). Other people's rows may be hidden by RLS, giving []. */
+export async function eventIdsOf(userId) {
+  if (demoMode) return Object.entries(readDemo()).filter(([, ids]) => ids.includes(userId)).map(([eid]) => eid);
+  const { data, error } = await sb.from("attendance").select("event_id").eq("user_id", userId);
+  if (error) throw error;
+  return data.map((r) => r.event_id);
+}
+
+// ---- Session-based helpers (added by Data Manager; not used by the UI yet) ----
 function toAttendance(r) {
   return {
     userId: r.user_id,
@@ -114,10 +164,7 @@ export async function listMyEventIds() {
   return (data ?? []).map((row) => row.event_id);
 }
 
-/**
- * For callers that need a safe join: join if not already in, then say so.
- * Returns { joined: true } or { joined: false, reason }.
- */
+/** Join if not already in. Returns { joined: true } or { joined: false, reason }. */
 export async function ensureGoing(eventId) {
   try {
     await joinEvent(eventId);
@@ -126,29 +173,4 @@ export async function ensureGoing(eventId) {
     if (ex.code === "23505") return { joined: true };     // already going
     return { joined: false, reason: ex.message };
   }
-}
-
-/** [{ id, name|null }] for everyone going. name is null when RLS hides them. */
-export async function listGoing(eventId) {
-    if (demoMode) return [];
-    const { data, error } = await sb
-        .from("attendance")
-        .select("user_id, profile:profiles(id, name)")
-        .eq("event_id", eventId);
-    raise(error);
-    return (data ?? []).map((r) => ({ id: r.user_id, name: r.profile?.name ?? null }));
-}
-
-/** Old signature: join(eventId, userId). userId is ignored -- the session decides. */
-export async function join(eventId) {
-    return ensureGoing(eventId);          // safe to call twice
-}
-
-export async function leave(eventId) {
-    return leaveEvent(eventId);
-}
-
-/** Old name for listMyEventIds(). userId is ignored -- the session decides. */
-export async function eventIdsOf() {
-    return listMyEventIds();
 }
