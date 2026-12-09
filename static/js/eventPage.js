@@ -8,6 +8,7 @@ import { fmtDate, fmtDay, fmtTime, fmtPrice } from "./format.js";
 import { tagLabel } from "./services/quiz.js";
 import { listBlocked } from "./services/safety.js";
 import { moreMenu } from "./safetyUi.js";
+import { creditFor } from "./services/photoCredits.js";
 
 let stopChat = null;
 /** Called by the router whenever the page changes, so the chat connection is always closed. */
@@ -151,11 +152,19 @@ export async function eventView(user, profile, id) {
   // ----- Page -----
   const tint = PASTELS[Math.abs([...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0)) % PASTELS.length];
   const website = safeUrl(ev.url);
+  const creditSlot = el("p", { class: "photo-credit" });
+  creditFor(ev.image).then((c) => {
+    if (!c) return creditSlot.remove();
+    const src = safeUrl(c.source);
+    creditSlot.append("Photo: " + c.artist + ", " + c.license + ", via ",
+      src ? el("a", { href: src, target: "_blank", rel: "noopener noreferrer" }, "Wikimedia Commons") : "Wikimedia Commons");
+  });
   const endTime = ev.end ? " \u2013 " + fmtTime(ev.end) : "";
   const main = el("div", { class: "event-main" },
     el("div", { class: "event-img " + tint },
       ev.image ? el("img", { src: ev.image, alt: "", onerror: (e) => e.currentTarget.remove() }) : null,
       rank && rank.culturePass ? el("span", { class: "pill cp" }, "Culture Pass") : null),
+    creditSlot,
     el("div", { class: "event-title" },
       el("div", {},
         el("p", { class: "meta" }, fmtDay(ev.start) + (ev.organiser ? " \u00B7 " + ev.organiser : "")),
