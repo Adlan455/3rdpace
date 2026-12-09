@@ -137,8 +137,8 @@ export async function eventView(user, profile, id) {
       },
     }, input, send);
 
-    chatSlot.replaceChildren(bubble, list, form, err, status,
-       open ? null : el("p", { class: "hint" }, "This chat closed two hours after the event."));
+    chatSlot.replaceChildren(bubble, list, form, err, status);
+    if (!open) chatSlot.append(el("p", { class: "hint" }, "This chat closed two hours after the event."));
     listMessages(id).then((rows) => rows.forEach(add))
       .catch((ex) => { err.textContent = "Could not load messages. " + (ex.message || ""); });
     stopChat = subscribe(id, add, (mode) => {

@@ -4,7 +4,7 @@ import { sb, demoMode } from "./supabase.js";
 const EDU = /^[^@\s]+@[^@\s]+\.edu(\.[a-z]{2})?$/i;
 export const isEduEmail = (e) => EDU.test(e.trim());
 
-// Optional test account. Set TEST_ACCOUNT_EMAIL on the server; it signs in with a fixed code, no email sent.
+// Optional test accounts. Set TEST_ACCOUNT_EMAILS (comma-separated) on the server; they sign in with a fixed code, no email sent.
 // In Supabase this is a normal user (Auth > Users) whose password is the code. Leave it unset in production.
 const TEST_CODE = "123456";
 const testEmails = () => String((window.APP_CONFIG || {}).TEST_ACCOUNT_EMAIL || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
