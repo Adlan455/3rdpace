@@ -9,8 +9,6 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask, Response, render_template
-from dotenv import load_dotenv
-load_dotenv()
 
 load_dotenv()  # reads .env (gitignored) if present
 

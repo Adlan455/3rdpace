@@ -37,3 +37,14 @@ export async function reportUser(userId, targetId, reason, messageId = null) {
   const { error } = await sb.from("reports").insert(row);
   if (error) throw error;
 }
+
+/**
+ * Report a message. The database function files the report AND hides the
+ * message in one atomic call (schema/005_consolidate.sql), so the case
+ * disappears for everyone without a moderation queue.
+ */
+export async function reportMessage(messageId, reason = "reported") {
+    if (demoMode) return localStorage.setItem(DEMO_REPORTS, JSON.stringify([...readDemo(DEMO_REPORTS), { messageId, reason }]));
+    const { error } = await sb.rpc("report_message", { p_message_id: messageId, p_reason: reason });
+    if (error) throw error;
+}
