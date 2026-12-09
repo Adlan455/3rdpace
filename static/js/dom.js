@@ -11,4 +11,5 @@ export function el(tag, props = {}, ...kids) {
   return n;
 }
 
-export const show = (...nodes) => document.getElementById("app").replaceChildren(...nodes);
+// Skips null/false so "cond ? node : null" arguments do not render as the text "null".
+export const show = (...nodes) => document.getElementById("app").replaceChildren(...nodes.filter((n) => n != null && n !== false));
